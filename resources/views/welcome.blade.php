@@ -20,7 +20,7 @@
     <div id="dashboard-wrapper">
         <aside id="sidebar">
             <div class="sidebar-header">
-                <h4 class="titulo-playfair">GABO SE LA COME</h4>
+                <h4 class="titulo-playfair">TE AMO CHAWITO</h4>
                 <p>Punto de Venta</p>
             </div>
             <nav class="menu-lateral">
@@ -28,7 +28,8 @@
                 <div class="menu-categoria text-muted small fw-bold mt-3 mb-2 px-3" style="letter-spacing: 1px;">VENTAS</div>
                 <ul>
                     <li><a href="#" id="menu-pos" onclick="cargarModulo('/modulo/pos', this)" class="active"><i class="bi bi-cart3 me-2"></i> Punto de Venta</a></li>
-                    <li><a href="#" onclick="cargarModulo('/modulo/historial', this)"><i class="bi bi-receipt me-2"></i> Historial Ventas</a></li>
+                    <li><a href="#" onclick="cargarModulo('/modulo/historial-ventas', this)"><i class="bi bi-receipt me-2"></i> Historial de Ventas</a></li>
+                    <li><a href="#" onclick="cargarModulo('/modulo/historial-cotizaciones', this)"><i class="bi bi-file-earmark-pdf me-2"></i> Historial de Cotizaciones</a></li>
                 </ul>
 
                 <!-- SECCIÓN: GESTIÓN -->
@@ -57,7 +58,7 @@
 
         <div id="contenido-principal" class="w-100 d-flex flex-column">
             <header class="top-navbar">
-                
+
                 <div class="input-group w-50 shadow-sm">
                     <span class="input-group-text bg-light border-0"><i class="bi bi-search text-muted"></i></span>
                     <input type="search" id="input-busqueda" oninput="filtrarProductos()" class="form-control bg-light border-0" placeholder="Buscar producto por código o nombre...">
@@ -84,9 +85,16 @@
         </div>
     </div>
 
-    <!-- Script de Bootstrap Local -->
+    <script src="/js/app.js"></script>
+    <script src="/js/router.js"></script>
+    <script src="/js/pos/productos.js"></script>
+    <script src="/js/pos/carrito.js"></script>
+    <script src="/js/pos/cotizacion.js"></script>
+
     <script src="/bootstrap.bundle.min.js"></script>
-    <script src="/app.js"></script>
+
+    <script src="/js/inventario/inventario.js"></script>
+
 </body>
 
 </html>

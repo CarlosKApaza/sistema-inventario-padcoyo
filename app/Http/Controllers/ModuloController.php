@@ -1,48 +1,59 @@
 <?php
 
 namespace App\Http\Controllers;
-use App\Models\Categoria; // 1. Importamos el modelo Categoría
-use App\Models\Marca;     // 2. Importamos el modelo Marca
-
 
 use Illuminate\Http\Request;
+use App\Models\Categoria; 
+use App\Models\Marca;     
 
 class ModuloController extends Controller
 {
-    // Retorna el fragmento del Punto de Venta
+    // ==========================================
+    // --- VENTAS ---
+    // ==========================================
     public function pos()
     {
-        // Consultamos todos los registros de la BD (Equivalente a tu SELECT * FROM)
         $categorias = Categoria::all();
         $marcas = Marca::all();
-
-        // Enviamos las variables a la vista usando compact()
-        return view('modulos.pos', compact('categorias', 'marcas'));
+        
+        // Ahora busca el archivo dentro de la carpeta 'ventas'
+        return view('modulos.ventas.pos', compact('categorias', 'marcas'));
     }
 
-    // Retorna el fragmento del Inventario (CRUD)
+    public function historialVentas()
+    {
+        // Nueva vista para ventas reales
+        return view('modulos.ventas.historial_ventas');
+    }
+
+    public function historialCotizaciones()
+    {
+        // Nueva vista para cotizaciones
+        return view('modulos.ventas.historial_cotizaciones');
+    }
+
+    // ==========================================
+    // --- GESTIÓN ---
+    // ==========================================
     public function inventario()
     {
-        $categorias = \App\Models\Categoria::all();
-        $marcas = \App\Models\Marca::all();
-        return view('modulos.inventario', compact('categorias', 'marcas'));
+        $categorias = Categoria::all();
+        $marcas = Marca::all();
+        
+        // Movemos el inventario a la carpeta de gestión
+        return view('modulos.gestion.inventario', compact('categorias', 'marcas')); 
     }
 
-    // Retorna el fragmento del Historial
-    public function historial()
-    {
-        return view('modulos.historial');
-    }
-
-    // Retorna el fragmento del Cierre de Caja
+    // ==========================================
+    // --- FINANZAS Y SISTEMA ---
+    // ==========================================
     public function caja()
     {
-        return view('modulos.caja');
+        return view('modulos.finanzas.caja');
     }
 
-    // Retorna el fragmento de Configuración
     public function configuracion()
     {
-        return view('modulos.configuracion');
+        return view('modulos.sistema.configuracion');
     }
 }
