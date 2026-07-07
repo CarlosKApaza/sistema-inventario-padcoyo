@@ -1,0 +1,171 @@
+<div class="bg-white p-4 rounded-3 shadow-sm border animate__animated animate__fadeIn">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="titulo-playfair fw-bold m-0">📦 Gestión de Inventario</h4>
+            <p class="text-muted small m-0">Control total de productos, stock mínimo y ubicaciones.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            
+            <!-- Botón Exportar (Verde Excel) -->
+            <button class="btn btn-outline-success fw-semibold shadow-sm" onclick="exportarExcel()">
+                <i class="bi bi-file-earmark-excel me-1"></i> Exportar
+            </button>
+
+            <!-- Botón Importar -->
+            <button class="btn btn-outline-secondary fw-semibold shadow-sm" onclick="importarExcel()">
+                <i class="bi bi-upload me-1"></i> Importar
+            </button>
+
+            <!-- Botón Principal de Añadir (CORREGIDO CON TU FUNCIÓN) -->
+            <button class="btn btn-dark fw-bold shadow-sm px-3 rounded-2" onclick="abrirModalProducto()">
+                <i class="bi bi-plus-lg me-1"></i> Añadir Nuevo Producto
+            </button>
+        </div>
+    </div>
+
+    <div class="table-responsive" style="max-height: 65vh; overflow-y: auto;">
+        <table class="table table-hover align-middle m-0">
+            <thead class="table-dark">
+                <tr>
+                    <thead class="table-dark">
+                        <tr>
+                            <!-- AÑADIMOS LA COLUMNA IMAGEN AQUÍ -->
+                            <th scope="col" class="ps-3" style="font-size: 0.8rem; letter-spacing: 1px;">IMAGEN</th>
+                            <th scope="col" style="font-size: 0.8rem; letter-spacing: 1px;">CÓDIGO</th>
+                            <th scope="col" style="font-size: 0.8rem; letter-spacing: 1px;">PRODUCTO</th>
+                            <th scope="col" style="font-size: 0.8rem; letter-spacing: 1px;">UNIDAD</th>
+                            <th scope="col" style="font-size: 0.8rem; letter-spacing: 1px;">CATEGORÍA</th>
+                            <th scope="col" style="font-size: 0.8rem; letter-spacing: 1px;">MARCA</th>
+                            <th scope="col" style="font-size: 0.8rem; letter-spacing: 1px;">ESTANTE</th>
+                            <th scope="col" style="font-size: 0.8rem; letter-spacing: 1px;">P. COMPRA</th>
+                            <th scope="col" style="font-size: 0.8rem; letter-spacing: 1px;">P. VENTA</th>
+                            <th scope="col" style="font-size: 0.8rem; letter-spacing: 1px;">STOCK</th>
+                            
+                           
+                            <th scope="col" class="text-end pe-3" style="font-size: 0.8rem; letter-spacing: 1px;">ACCIONES</th>
+                        </tr>
+                    </thead>
+                </tr>
+            </thead>
+            <tbody id="tabla-inventario-body">
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">
+                        <div class="spinner-border spinner-border-sm text-secondary me-2" role="status"></div>
+                        Cargando inventario...
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+
+<!-- ================= MODAL DE PRODUCTOS ================= -->
+
+<div class="modal fade" id="modalProducto" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title titulo-playfair fw-bold" id="modalProductoLabel"><i class="bi bi-box-seam me-2"></i> Añadir Nuevo Producto</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <form id="formProducto" onsubmit="guardarProducto(event)">
+                <div class="modal-body p-4 bg-light">
+                    <!-- ID Oculto para saber si editamos o creamos -->
+                    <input type="hidden" id="producto_id" name="producto_id">
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-8">
+                            <label class="form-label fw-bold text-muted small mb-1">NOMBRE DEL PRODUCTO</label>
+                            <input type="text" class="form-control border-0 shadow-sm" name="nombre" id="nombre" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="unidad_medida" class="form-label fw-bold text-muted small mb-1">UNIDAD DE MEDIDA</label>
+
+                            <select name="unidad_medida" id="unidad_medida" class="form-select border-0 shadow-sm" required>
+                                <option value="" disabled selected>Seleccione una unidad...</option>
+                                <option value="PZA">Pieza (PZA)</option>
+                                <option value="KG">Kilogramo (KG)</option>
+                                <option value="ML">Metro lineal (ML)</option>
+                                <option value="M3">Metro cúbico (M3)</option>
+                                <option value="BL">Bolsa (BL)</option>
+                                <option value="CJ">Caja (CJ)</option>
+                                <option value="GI">Galón (GI)</option>
+                                <option value="BR">Barra (BR)</option>
+                                <option value="ROLLO">Rollo</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold text-muted small mb-1">CÓDIGO (SKU)</label>
+                            <input type="text" class="form-control border-0 shadow-sm" name="codigo" id="codigo" required>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-muted small mb-1">CATEGORÍA</label>
+                            <select class="form-select border-0 shadow-sm" name="categoria_id" id="categoria_id">
+                                <option value="">Seleccione una categoría...</option>
+                                @foreach($categorias as $cat)
+                                <option value="{{ $cat->id }}">{{ $cat->nombre }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-muted small mb-1">MARCA</label>
+                            <select class="form-select border-0 shadow-sm" name="marca_id" id="marca_id">
+                                <option value="">Seleccione una marca...</option>
+                                @foreach($marcas as $mar)
+                                <option value="{{ $mar->id }}">{{ $mar->nombre }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold text-muted small mb-1">P. COMPRA (Bs)</label>
+                            <input type="number" step="0.01" class="form-control border-0 shadow-sm" name="precio_compra" id="precio_compra" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold text-muted small mb-1">P. VENTA (Bs)</label>
+                            <input type="number" step="0.01" class="form-control border-0 shadow-sm" name="precio_venta" id="precio_venta" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold text-muted small mb-1">STOCK ACTUAL</label>
+                            <input type="number" class="form-control border-0 shadow-sm" name="stock_actual" id="stock_actual" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold text-muted small mb-1">STOCK MÍN.</label>
+                            <input type="number" class="form-control border-0 shadow-sm" name="stock_minimo" id="stock_minimo" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="ubicacion_estante" class="form-label fw-bold text-muted small mb-1">UBICACIÓN EN ESTANTE</label>
+                            <input type="text" class="form-control border-0 shadow-sm" id="ubicacion_estante" name="ubicacion_estante" placeholder="Ej: Pasillo 2, Estante B">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold"><i class="bi bi-camera me-1"></i> Fotografía del Producto</label>
+                        <div class="d-flex align-items-center gap-3">
+                            <!-- Cuadro de vista previa -->
+                            <img id="vista-previa-img" src="/img/sin-foto.png" class="rounded object-fit-cover border shadow-sm" style="width: 70px; height: 70px;" alt="Vista previa">
+
+                            <!-- Input con formatos permitidos -->
+                            <input type="file" class="form-control" id="imagen" name="imagen" accept="image/png, image/jpeg, image/jpg, image/webp" onchange="mostrarVistaPrevia(this)">
+                        </div>
+                        <div class="form-text small">Formatos aceptados: JPG, PNG, WEBP.</div>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-0 bg-white">
+                    <button type="button" class="btn btn-outline-secondary fw-bold" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-dark fw-bold px-4"><i class="bi bi-floppy me-2"></i> Guardar Producto</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

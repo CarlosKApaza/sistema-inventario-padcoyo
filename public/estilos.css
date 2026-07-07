@@ -1,0 +1,227 @@
+
+/* poppins-300 - latin */
+@font-face {
+  font-display: swap;
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 300;
+  src: url('/fonts/poppins-v24-latin-300.woff2') format('woff2');
+}
+/* poppins-regular - latin */
+@font-face {
+  font-display: swap;
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 400;
+  src: url('/fonts/poppins-v24-latin-regular.woff2') format('woff2');
+}
+/* poppins-500 - latin */
+@font-face {
+  font-display: swap;
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 500;
+  src: url('/fonts/poppins-v24-latin-500.woff2') format('woff2');
+}
+/* poppins-600 - latin */
+@font-face {
+  font-display: swap;
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 600;
+  src: url('/fonts/poppins-v24-latin-600.woff2') format('woff2');
+}
+/* poppins-700 - latin */
+@font-face {
+  font-display: swap;
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 700;
+  src: url('/fonts/poppins-v24-latin-700.woff2') format('woff2');
+}
+
+:root {
+    --bg-sidebar: #1C222E;       /* Oscuro elegante de tu biblioteca */
+    --hover-sidebar: #151C26;    /* Hover suave */
+    --bg-fondo: #EEF2F3;         /* Gris/crema súper sutil para no cansar la vista */
+    --texto-oscuro: #2c2c2c;
+    --borde-suave: #e8e3de;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+    /* Este es el truco mágico. Escala toda la interfaz de usuario al 90% */
+    zoom: 0.9;
+}
+
+body {
+    font-family: 'Poppins', sans-serif;
+    background-color: var(--bg-fondo);
+    color: var(--texto-oscuro);
+}
+
+h1, h2, h3, h4, h5, .titulo-playfair {
+    font-family: 'Playfair Display', serif;
+}
+
+#dashboard-wrapper {
+    display: flex;
+    /* Cambiamos min-height por height para bloquear el tamaño */
+    height: 112vh; 
+    background-color: var(--bg-fondo);
+    overflow: hidden; /* Esto es CLAVE: Evita que la página entera haga scroll */
+}
+
+/* --- SIDEBAR (Estilo Biblioteca) --- */
+#sidebar {
+    width: 350px;
+    background-color: var(--bg-sidebar);
+    color: #a0a0a0;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--hover-sidebar);
+}
+
+.sidebar-header {
+    padding: 1rem 1.5rem;
+    text-align: center;
+    border-bottom: 1px solid var(--hover-sidebar);
+}
+
+.sidebar-header h4 {
+    color: #ffffff;
+    font-size: 1.5rem;
+    letter-spacing: 1px;
+    margin-bottom: 0.2rem;
+}
+
+.sidebar-header p {
+    font-size: 0.85rem;
+    color: #7a7a7a;
+    margin: 0;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.menu-lateral {
+    flex: 1;
+    padding-top: 0rem;
+}
+
+.menu-lateral ul { list-style: none; padding: 0; }
+
+.menu-lateral ul li a {
+    display: block;
+    color: #a0a0a0;
+    text-decoration: none;
+    padding: 1rem 2rem;
+    font-size: 0.9rem;
+    font-weight: 400;
+    letter-spacing: 1px;
+    transition: all 0.3s ease;
+    border-left: 3px solid transparent;
+}
+
+.menu-lateral ul li a:hover, 
+.menu-lateral ul li a.active {
+    color: #ffffff;
+    background-color: var(--hover-sidebar);
+    border-left: 3px solid #ffffff;
+}
+
+/* Color para los títulos de las secciones del menú */
+.menu-categoria {
+    color: #b7c2d0 !important; /* Un gris claro azulado muy elegante */
+    opacity: 0.8;
+}
+
+/* --- TOP NAVBAR (Perfil y Notificaciones) --- */
+.top-navbar {
+    background-color: #ffffff;
+    border-bottom: 1px solid var(--borde-suave);
+    padding: 1rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* --- BARRA DE FILTROS --- */
+.filter-bar {
+    background: #ffffff;
+    border-radius: 8px;
+    border: 1px solid var(--borde-suave);
+    padding: 0.75rem 1.5rem;
+}
+
+/* --- TARJETAS DE PRODUCTOS --- */
+.product-card {
+    background: #ffffff;
+    border-radius: 8px;
+    border: 1px solid var(--borde-suave);
+    transition: all 0.3s ease;
+}
+
+.product-card:hover {
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    border-color: #d1cbc5;
+}
+
+
+/* Contenedor central con scroll independiente (Solo para productos) */
+.productos-scroll-area {
+    /* Calculamos la altura disponible restando los márgenes y la barra superior */
+    height: calc(112vh - 180px); 
+    overflow-y: auto; /* Activa la barra de desplazamiento interna */
+    overflow-x: hidden;
+    padding-right: 10px; /* Un poco de aire para la barra de scroll */
+}
+
+/* Opcional: Hacer la barra de scroll elegante estilo Mac/Windows11 */
+.productos-scroll-area::-webkit-scrollbar {
+    width: 6px;
+}
+.productos-scroll-area::-webkit-scrollbar-thumb {
+    background-color: #cbd5e1;
+    border-radius: 10px;
+}
+
+
+/* --- CARRITO --- */
+.cart-container {
+    background: #ffffff;
+    border-radius: 8px;
+    border: 1px solid var(--borde-suave);
+    min-height: calc(100vh - 120px);
+}
+
+/* Corrección agresiva del fondo oscuro de los modales con Zoom */
+.modal-backdrop {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    /* Forzamos a que cubra más allá de la pantalla visible */
+    min-width: 120vw !important; 
+    min-height: 120vh !important;
+    /* Anulamos cualquier escala rara que herede */
+    transform: scale(1.2) !important;
+    transform-origin: top left !important;
+}
+
+/* Aseguramos que la ventana blanca se pueda desplazar si es muy larga */
+.modal {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    padding-left: 350px !important; /* <-- Esta es la magia correcta */
+}
+
+
+/* BORRA TODO ESTO */
+.modal-dialog {
+    margin-left: calc(350px + auto) !important;
+}
+
+
