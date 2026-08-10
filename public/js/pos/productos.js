@@ -99,7 +99,7 @@ function verDetallesProducto(id) {
     modalInstance.show(); // Mostramos la instancia fresca
 }
 
-
+// buscador 
 function filtrarProductos() {
     const contenedor = document.getElementById('contenedor-productos');
 

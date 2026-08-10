@@ -1,54 +1,64 @@
-
 /* poppins-300 - latin */
 @font-face {
-  font-display: swap;
-  font-family: 'Poppins';
-  font-style: normal;
-  font-weight: 300;
-  src: url('/fonts/poppins-v24-latin-300.woff2') format('woff2');
+    font-display: swap;
+    font-family: 'Poppins';
+    font-style: normal;
+    font-weight: 300;
+    src: url('/fonts/poppins-v24-latin-300.woff2') format('woff2');
 }
+
 /* poppins-regular - latin */
 @font-face {
-  font-display: swap;
-  font-family: 'Poppins';
-  font-style: normal;
-  font-weight: 400;
-  src: url('/fonts/poppins-v24-latin-regular.woff2') format('woff2');
+    font-display: swap;
+    font-family: 'Poppins';
+    font-style: normal;
+    font-weight: 400;
+    src: url('/fonts/poppins-v24-latin-regular.woff2') format('woff2');
 }
+
 /* poppins-500 - latin */
 @font-face {
-  font-display: swap;
-  font-family: 'Poppins';
-  font-style: normal;
-  font-weight: 500;
-  src: url('/fonts/poppins-v24-latin-500.woff2') format('woff2');
+    font-display: swap;
+    font-family: 'Poppins';
+    font-style: normal;
+    font-weight: 500;
+    src: url('/fonts/poppins-v24-latin-500.woff2') format('woff2');
 }
+
 /* poppins-600 - latin */
 @font-face {
-  font-display: swap;
-  font-family: 'Poppins';
-  font-style: normal;
-  font-weight: 600;
-  src: url('/fonts/poppins-v24-latin-600.woff2') format('woff2');
+    font-display: swap;
+    font-family: 'Poppins';
+    font-style: normal;
+    font-weight: 600;
+    src: url('/fonts/poppins-v24-latin-600.woff2') format('woff2');
 }
+
 /* poppins-700 - latin */
 @font-face {
-  font-display: swap;
-  font-family: 'Poppins';
-  font-style: normal;
-  font-weight: 700;
-  src: url('/fonts/poppins-v24-latin-700.woff2') format('woff2');
+    font-display: swap;
+    font-family: 'Poppins';
+    font-style: normal;
+    font-weight: 700;
+    src: url('/fonts/poppins-v24-latin-700.woff2') format('woff2');
 }
 
 :root {
-    --bg-sidebar: #1C222E;       /* Oscuro elegante de tu biblioteca */
-    --hover-sidebar: #151C26;    /* Hover suave */
-    --bg-fondo: #EEF2F3;         /* Gris/crema súper sutil para no cansar la vista */
+    --bg-sidebar: #1C222E;
+    /* Oscuro elegante de tu biblioteca */
+    --hover-sidebar: #151C26;
+    /* Hover suave */
+    --bg-fondo: #EEF2F3;
+    /* Gris/crema súper sutil para no cansar la vista */
     --texto-oscuro: #2c2c2c;
     --borde-suave: #e8e3de;
 }
 
-* { margin: 0; padding: 0; box-sizing: border-box; }
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
 
 html {
     /* Este es el truco mágico. Escala toda la interfaz de usuario al 90% */
@@ -61,16 +71,22 @@ body {
     color: var(--texto-oscuro);
 }
 
-h1, h2, h3, h4, h5, .titulo-playfair {
+h1,
+h2,
+h3,
+h4,
+h5,
+.titulo-playfair {
     font-family: 'Playfair Display', serif;
 }
 
 #dashboard-wrapper {
     display: flex;
     /* Cambiamos min-height por height para bloquear el tamaño */
-    height: 112vh; 
+    height: 112vh;
     background-color: var(--bg-fondo);
-    overflow: hidden; /* Esto es CLAVE: Evita que la página entera haga scroll */
+    overflow: hidden;
+    /* Esto es CLAVE: Evita que la página entera haga scroll */
 }
 
 /* --- SIDEBAR (Estilo Biblioteca) --- */
@@ -109,7 +125,10 @@ h1, h2, h3, h4, h5, .titulo-playfair {
     padding-top: 0rem;
 }
 
-.menu-lateral ul { list-style: none; padding: 0; }
+.menu-lateral ul {
+    list-style: none;
+    padding: 0;
+}
 
 .menu-lateral ul li a {
     display: block;
@@ -123,7 +142,7 @@ h1, h2, h3, h4, h5, .titulo-playfair {
     border-left: 3px solid transparent;
 }
 
-.menu-lateral ul li a:hover, 
+.menu-lateral ul li a:hover,
 .menu-lateral ul li a.active {
     color: #ffffff;
     background-color: var(--hover-sidebar);
@@ -132,7 +151,8 @@ h1, h2, h3, h4, h5, .titulo-playfair {
 
 /* Color para los títulos de las secciones del menú */
 .menu-categoria {
-    color: #b7c2d0 !important; /* Un gris claro azulado muy elegante */
+    color: #b7c2d0 !important;
+    /* Un gris claro azulado muy elegante */
     opacity: 0.8;
 }
 
@@ -163,7 +183,7 @@ h1, h2, h3, h4, h5, .titulo-playfair {
 }
 
 .product-card:hover {
-    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
     border-color: #d1cbc5;
 }
 
@@ -171,16 +191,19 @@ h1, h2, h3, h4, h5, .titulo-playfair {
 /* Contenedor central con scroll independiente (Solo para productos) */
 .productos-scroll-area {
     /* Calculamos la altura disponible restando los márgenes y la barra superior */
-    height: calc(112vh - 180px); 
-    overflow-y: auto; /* Activa la barra de desplazamiento interna */
+    height: calc(112vh - 180px);
+    overflow-y: auto;
+    /* Activa la barra de desplazamiento interna */
     overflow-x: hidden;
-    padding-right: 10px; /* Un poco de aire para la barra de scroll */
+    padding-right: 10px;
+    /* Un poco de aire para la barra de scroll */
 }
 
 /* Opcional: Hacer la barra de scroll elegante estilo Mac/Windows11 */
 .productos-scroll-area::-webkit-scrollbar {
     width: 6px;
 }
+
 .productos-scroll-area::-webkit-scrollbar-thumb {
     background-color: #cbd5e1;
     border-radius: 10px;
@@ -201,7 +224,7 @@ h1, h2, h3, h4, h5, .titulo-playfair {
     top: 0 !important;
     left: 0 !important;
     /* Forzamos a que cubra más allá de la pantalla visible */
-    min-width: 120vw !important; 
+    min-width: 120vw !important;
     min-height: 120vh !important;
     /* Anulamos cualquier escala rara que herede */
     transform: scale(1.2) !important;
@@ -215,9 +238,9 @@ h1, h2, h3, h4, h5, .titulo-playfair {
     left: 0 !important;
     width: 100vw !important;
     height: 100vh !important;
-    padding-left: 350px !important; /* <-- Esta es la magia correcta */
+    padding-left: 350px !important;
+    /* <-- Esta es la magia correcta */
 }
-
 
 /* BORRA TODO ESTO */
 .modal-dialog {
@@ -225,3 +248,47 @@ h1, h2, h3, h4, h5, .titulo-playfair {
 }
 
 
+#sidebar {
+    transition: all 0.2s ease;
+    overflow-x: hidden;
+    white-space: nowrap;
+}
+
+/* El tamaño del menú colapsado */
+#sidebar.colapsado {
+    width: 80px !important;
+    min-width: 80px !important;
+}
+
+
+
+/* Oculta el texto del menú reduciendo la fuente a cero y CENTRA LOS ÍCONOS */
+#sidebar.colapsado ul li a {
+    font-size: 0;
+    display: flex;
+    /* 🔥 LA MAGIA: Activa el modo flexible */
+    justify-content: center;
+    /* Centra de izquierda a derecha */
+    align-items: center;
+    /* Centra de arriba a abajo */
+    padding-left: 0;
+    padding-right: 0;
+}
+
+/* El icono mantiene su tamaño y pierde el margen */
+#sidebar.colapsado ul li a i {
+    font-size: 1.3rem;
+    margin-right: 0 !important;
+}
+
+/* Oculta los subtítulos de "GESTIÓN", "SISTEMA", etc. */
+#sidebar.colapsado .menu-categoria,
+#sidebar.colapsado .sidebar-header p {
+    display: none !important;
+}
+
+/* Achica el título principal PADCOYO */
+#sidebar.colapsado .sidebar-header h4 {
+    font-size: 12px;
+    margin-bottom: 0;
+}

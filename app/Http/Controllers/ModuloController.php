@@ -3,8 +3,9 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Models\Categoria; 
-use App\Models\Marca;     
+use App\Models\Categoria;
+use App\Models\Marca;
+use App\Models\Cotizacion;
 
 class ModuloController extends Controller
 {
@@ -15,7 +16,7 @@ class ModuloController extends Controller
     {
         $categorias = Categoria::all();
         $marcas = Marca::all();
-        
+
         // Ahora busca el archivo dentro de la carpeta 'ventas'
         return view('modulos.ventas.pos', compact('categorias', 'marcas'));
     }
@@ -28,8 +29,13 @@ class ModuloController extends Controller
 
     public function historialCotizaciones()
     {
+        // Jalamos todas las cotizaciones de la base de datos ordenadas por la más reciente
+        $cotizaciones = Cotizacion::orderBy('created_at', 'desc')->get();
+
         // Nueva vista para cotizaciones
-        return view('modulos.ventas.historial_cotizaciones');
+        //return view('modulos.ventas.historial_cotizaciones');
+        // 2. EL ARREGLO: Le enviamos la variable a la vista usando compact()
+        return view('modulos.ventas.historial_cotizaciones', compact('cotizaciones'));
     }
 
     // ==========================================
@@ -39,9 +45,9 @@ class ModuloController extends Controller
     {
         $categorias = Categoria::all();
         $marcas = Marca::all();
-        
+
         // Movemos el inventario a la carpeta de gestión
-        return view('modulos.gestion.inventario', compact('categorias', 'marcas')); 
+        return view('modulos.gestion.inventario', compact('categorias', 'marcas'));
     }
 
     // ==========================================

@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Ferretería Padcoyo - POS</title>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
@@ -20,7 +21,7 @@
     <div id="dashboard-wrapper">
         <aside id="sidebar">
             <div class="sidebar-header">
-                <h4 class="titulo-playfair">TE AMO CHAWITO</h4>
+                <h4 class="titulo-playfair">PADCOYO</h4>
                 <p>Punto de Venta</p>
             </div>
             <nav class="menu-lateral">
@@ -57,7 +58,11 @@
         </aside>
 
         <div id="contenido-principal" class="w-100 d-flex flex-column">
-            <header class="top-navbar">
+            <header class="top-navbar d-flex align-items-center gap-3"> 
+
+                <button id="btn-toggle-menu" class="btn btn-light border-0 shadow-sm">
+                    <i class="bi bi-list fs-4"></i>
+                </button>
 
                 <div class="input-group w-50 shadow-sm">
                     <span class="input-group-text bg-light border-0"><i class="bi bi-search text-muted"></i></span>
