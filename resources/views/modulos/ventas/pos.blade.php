@@ -1,5 +1,8 @@
-<div class="row animate__animated animate__fadeIn">
+<div class="module-heading"><h1>Punto de venta</h1><p>Consulta productos y prepara cotizaciones.</p></div>
+<div class="row g-3">
     <div class="col-lg-8">
+        <label for="buscar-pos" class="visually-hidden">Buscar productos en punto de venta</label>
+        <div class="context-search"><i class="bi bi-search" aria-hidden="true"></i><input type="search" id="buscar-pos" data-context-search placeholder="Buscar producto por nombre o código..." oninput="filtrarProductos()"></div>
         <div class="filter-bar d-flex justify-content-between align-items-center mb-4">
             <div class="d-flex gap-3">
 
@@ -21,7 +24,7 @@
             <div class="d-flex gap-2">
                 <span class="text-muted small me-2 mt-1">Vista:</span>
                 <button class="btn btn-sm btn-dark"><i class="bi bi-grid-fill"></i></button>
-                <button class="btn btn-sm btn-outline-secondary border-0"><i class="bi bi-list-ul"></i></button>
+                <button class="btn btn-sm btn-outline-secondary border-0" disabled title="Vista de lista pendiente"><i class="bi bi-list-ul"></i></button>
             </div>
         </div>
 
@@ -52,10 +55,10 @@
                     <span id="cart-total-text" class="fs-4 fw-bold text-dark">Bs. 0.00</span>
                 </div>
                 <div class="d-grid gap-2">
-                    <button class="btn btn-dark btn-lg fw-bold"><i class="bi bi-cash me-2"></i> Cobrar Efectivo</button>
+                    <button type="button" class="btn btn-dark btn-lg fw-bold" disabled title="Cobro pendiente de implementación"><i class="bi bi-cash me-2"></i> Cobrar Efectivo</button>
                     <div class="row g-2">
                         <div class="col-6">
-                            <button class="btn btn-outline-dark w-100"><i class="bi bi-qr-code me-1"></i> QR</button>
+                            <button type="button" class="btn btn-outline-dark w-100" disabled title="QR pendiente de implementación"><i class="bi bi-qr-code me-1"></i> QR</button>
                         </div>
                         <div class="col-6">
                             <button class="btn btn-outline-secondary w-100" onclick="abrirModalCotizar()">

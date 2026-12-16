@@ -4,20 +4,20 @@ function cargarInventario() {
 
     // MAGIA DE CACHÉ: Si ya tenemos los productos en memoria RAM, ¡los pintamos al instante!
     if (datosProductosGlobal) {
-        renderizarTablaInventario(datosProductosGlobal, tbody);
+        filtrarInventarioContexto();
         return; // Salimos para no molestar a Laravel
     }
 
     // Si la memoria está vacía, vamos a Laravel por el JSON
     fetch('/api/productos')
-        .then(response => response.json())
+        .then(response => {if(!response.ok)throw new Error('HTTP '+response.status);return response.json();})
         .then(productos => {
             datosProductosGlobal = productos; // Guardamos en memoria para la próxima
-            renderizarTablaInventario(productos, tbody);
+            if(tbody.isConnected)filtrarInventarioContexto();
         })
         .catch(error => {
             console.error("Error:", error);
-            tbody.innerHTML = `<tr><td colspan="9" class="text-center text-danger py-4">Error al cargar el inventario.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="11" class="text-center text-danger py-4">Error al cargar el inventario.</td></tr>`;
         });
 }
 
@@ -194,3 +194,12 @@ function mostrarVistaPrevia(input) {
 }
 
 
+
+function filtrarInventarioContexto(){
+  const tbody=document.getElementById('tabla-inventario-body');
+  if(!tbody||!datosProductosGlobal)return;
+  const q=normalizarConsulta(document.getElementById('buscar-inventario')?.value);
+  const filtrados=datosProductosGlobal.filter(p=>normalizarConsulta([p.nombre,p.codigo,p.marca?.nombre,p.categoria?.nombre].join(' ')).includes(q));
+  renderizarTablaInventario(filtrados,tbody);
+  if(!filtrados.length)tbody.innerHTML='<tr><td colspan="11" class="text-center text-muted py-4">No encontramos productos.</td></tr>';
+}

@@ -1,6 +1,9 @@
 <div class="container-fluid px-4 py-3">
     <h1 class="h3 mb-4 text-gray-800">📋 Historial de Cotizaciones</h1>
 
+    <label for="buscar-cotizaciones" class="visually-hidden">Buscar cotizaciones</label>
+    <div class="context-search"><i class="bi bi-search" aria-hidden="true"></i><input type="search" id="buscar-cotizaciones" data-context-search placeholder="Buscar por folio o cliente..." oninput="filtrarCotizacionesContexto()"></div>
+    <p id="cotizaciones-sin-resultados" role="status" hidden>No encontramos cotizaciones.</p>
     <div class="card shadow">
         <div class="card-body p-0">
             <div class="table-responsive">
@@ -16,9 +19,9 @@
                         </tr>
                     </thead>
 
-                    <tbody>
+                    <tbody id="filas-cotizaciones">
                         @forelse($cotizaciones as $cot)
-                        <tr>
+                        <tr data-cotizacion>
                             <td class="text-primary font-weight-bold">{{ $cot->numero_cotizacion }}</td>
                             <td>{{ $cot->nombre_cliente }}</td>
                             <td>{{ date('d/m/Y', strtotime($cot->fecha_emision)) }}</td>
@@ -37,7 +40,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="5" class="text-center py-4 text-muted">
+                            <td colspan="6" class="text-center py-4 text-muted">
                                 No hay cotizaciones guardadas en la base de datos aún.
                             </td>
                         </tr>

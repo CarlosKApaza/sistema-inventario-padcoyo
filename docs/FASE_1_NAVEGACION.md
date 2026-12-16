@@ -1,0 +1,12 @@
+# Fase 1 — estructura y navegación
+
+Base: 15ca85f0e337774815eb74ec8f2631efecc59796. Rama independiente. Sin migraciones ni cambios de base de datos.
+
+- Sidebar único agrupado, flecha y estado persistido; breadcrumbs; identidad grafito/coral; fuentes locales y sin zoom global.
+- Buscadores contextuales independientes en POS, inventario y cotizaciones, de alcance local temporal (no paginación de servidor). Navegación por query modulo, historial y cancelación de fragmentos anteriores.
+- Inicio sin estadísticas ficticias. Módulos no implementados muestran aviso, no operaciones falsas. Cierre de sesión deshabilitado hasta autenticar; no equivale a cierre de caja. Cobros e importación/exportación sin backend deshabilitados.
+- Skeleton durante carga de fragmento; estilos responsive iniciales. No es el rediseño definitivo de tablas ni tarjetas. No se corrigieron aquí todos los riesgos de seguridad/stock de la auditoría.
+
+## Verificación local pendiente
+
+Abrir en entorno de desarrollo con BD existente de pruebas, no producción. Probar flecha, recarga, atrás/adelante, cambio rápido entre POS/inventario/cotizaciones; buscar consultas distintas y comprobar que el carrito se conserva. Probar modal de producto/cotización, errores de conexión, tamaños 360/768/1440 y que no hay cobro simulado. Revisar consola. La auditoría local de Codex no está en esta rama remota; integrar revisando diferencias, no sobrescribiendo archivos locales.

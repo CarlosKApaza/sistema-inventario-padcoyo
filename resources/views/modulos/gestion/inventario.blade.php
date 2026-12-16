@@ -7,12 +7,12 @@
         <div class="d-flex flex-wrap gap-2 align-items-center">
             
             <!-- Botón Exportar (Verde Excel) -->
-            <button class="btn btn-outline-success fw-semibold shadow-sm" onclick="exportarExcel()">
+            <button class="btn btn-outline-success fw-semibold shadow-sm" disabled title="Exportación pendiente">
                 <i class="bi bi-file-earmark-excel me-1"></i> Exportar
             </button>
 
             <!-- Botón Importar -->
-            <button class="btn btn-outline-secondary fw-semibold shadow-sm" onclick="importarExcel()">
+            <button class="btn btn-outline-secondary fw-semibold shadow-sm" disabled title="Importación pendiente">
                 <i class="bi bi-upload me-1"></i> Importar
             </button>
 
@@ -23,11 +23,11 @@
         </div>
     </div>
 
+    <label for="buscar-inventario" class="visually-hidden">Buscar en inventario</label>
+    <div class="context-search"><i class="bi bi-search" aria-hidden="true"></i><input type="search" id="buscar-inventario" data-context-search placeholder="Buscar producto, código, marca o categoría..." oninput="filtrarInventarioContexto()"></div>
     <div class="table-responsive" style="max-height: 65vh; overflow-y: auto;">
         <table class="table table-hover align-middle m-0">
             <thead class="table-dark">
-                <tr>
-                    <thead class="table-dark">
                         <tr>
                             <!-- AÑADIMOS LA COLUMNA IMAGEN AQUÍ -->
                             <th scope="col" class="ps-3" style="font-size: 0.8rem; letter-spacing: 1px;">IMAGEN</th>
@@ -45,11 +45,9 @@
                             <th scope="col" class="text-end pe-3" style="font-size: 0.8rem; letter-spacing: 1px;">ACCIONES</th>
                         </tr>
                     </thead>
-                </tr>
-            </thead>
             <tbody id="tabla-inventario-body">
                 <tr>
-                    <td colspan="8" class="text-center py-4 text-muted">
+                    <td colspan="11" class="text-center py-4 text-muted">
                         <div class="spinner-border spinner-border-sm text-secondary me-2" role="status"></div>
                         Cargando inventario...
                     </td>

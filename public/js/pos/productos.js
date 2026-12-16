@@ -5,17 +5,17 @@ function cargarProductos() {
 
     // 1. ¿Ya tenemos los datos guardados en memoria RAM? ¡Píntalos de golpe!
     if (datosProductosGlobal) {
-        renderizarTarjetasProductos(datosProductosGlobal, contenedor);
+        filtrarProductos();
         return; // Salimos para no molestar a Laravel
     }
 
 
     // 2. Si es la primera vez, vamos a Laravel por el JSON
     fetch('/api/productos')
-        .then(response => response.json())
+        .then(response => { if (!response.ok) throw new Error('HTTP '+response.status); return response.json(); })
         .then(productos => {
             datosProductosGlobal = productos; // Guardamos el JSON en secreto
-            renderizarTarjetasProductos(productos, contenedor);
+            if (contenedor.isConnected) filtrarProductos();
         })
         .catch(error => {
             console.error("Error cargando productos:", error);
@@ -27,6 +27,7 @@ function cargarProductos() {
 
 function renderizarTarjetasProductos(productos, contenedor) {
     contenedor.innerHTML = '';
+    if (!productos.length) { contenedor.innerHTML = '<p class="text-muted p-3">No encontramos productos.</p>'; return; }
     productos.forEach(p => {
         let imgUrl = p.imagen ? `/storage/${p.imagen}` : '/img/sin-foto.png';
 
@@ -70,7 +71,7 @@ function verDetallesProducto(id) {
     // Reseteamos el contador del modal siempre a 1 al abrirlo
     document.getElementById('detalle-cantidad-input').value = 1;
 
-    document.getElementById('detalle-img').src = p.imagen ? `/storage/${p.imagen}` : 'https://via.placeholder.com/300?text=Sin+Imagen';
+    document.getElementById('detalle-img').src = p.imagen ? `/storage/${p.imagen}` : '/img/sin-foto.png';
     document.getElementById('detalle-categoria').textContent = p.categoria ? p.categoria.nombre : 'S/C';
     document.getElementById('detalle-nombre').textContent = p.nombre;
     document.getElementById('detalle-codigo').textContent = p.codigo;
@@ -107,7 +108,7 @@ function filtrarProductos() {
     if (!contenedor || !datosProductosGlobal) return;
 
     // 1. Capturamos lo que el usuario seleccionó o escribió en la pantalla
-    const textoBusqueda = document.getElementById('input-busqueda').value.toLowerCase().trim();
+    const textoBusqueda = normalizarConsulta(document.getElementById('buscar-pos')?.value);
     const categoriaSeleccionada = document.getElementById('filtro-categoria') ? document.getElementById('filtro-categoria').value : '';
     const marcaSeleccionada = document.getElementById('filtro-marca') ? document.getElementById('filtro-marca').value : '';
 
@@ -115,8 +116,8 @@ function filtrarProductos() {
     const productosFiltrados = datosProductosGlobal.filter(p => {
 
         // Condición A: ¿El nombre o el código coinciden con lo escrito?
-        const coincideTexto = p.nombre.toLowerCase().includes(textoBusqueda) ||
-            p.codigo.toLowerCase().includes(textoBusqueda);
+        const coincideTexto = normalizarConsulta(p.nombre).includes(textoBusqueda) ||
+            normalizarConsulta(p.codigo).includes(textoBusqueda);
 
         // Condición B: ¿Está en la categoría seleccionada? (Si está vacío, pasan todos)
         const coincideCategoria = categoriaSeleccionada === "" ||
