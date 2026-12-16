@@ -16,9 +16,9 @@
     --pos-radio-control: 9px;
     --pos-fondo-control: #ffffff;
     /* Tarjetas: medidas y encuadre de las fotografías */
-    --tarjeta-radio: 12px;
-    --tarjeta-ancho-minimo: 196px;
-    --tarjeta-imagen-alto: 104px;
+    --tarjeta-radio: 15px;
+    --tarjeta-ancho-minimo: 166px;
+    --tarjeta-imagen-alto: 80px;
     --tarjeta-imagen-padding: 4px;
     --tarjeta-imagen-ajuste: contain; /* contain: completa; cover: recorte visual */
     --tarjeta-imagen-zoom: 1;         /* 1 = original; 1.1 = acercar 10% */
