@@ -1,105 +1,81 @@
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Ferretería Padcoyo - POS</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-
-    <link rel="stylesheet" href="/bootstrap.min.css">
-
-    <link rel="stylesheet" href="/bootstrap-icons.css">
-
-
-    <link rel="stylesheet" href="/estilos.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>PADCOYO</title>
+<link rel="stylesheet" href="/bootstrap.min.css">
+<link rel="stylesheet" href="/bootstrap-icons.css">
+<link rel="stylesheet" href="/estilos.css">
+<link rel="stylesheet" href="/css/pos.css">
 </head>
-
 <body>
-
-    <div id="dashboard-wrapper">
-        <aside id="sidebar">
-            <div class="sidebar-header">
-                <h4 class="titulo-playfair">PADCOYO</h4>
-                <p>Punto de Venta</p>
-            </div>
-            <nav class="menu-lateral">
-                <!-- SECCIÓN: VENTAS -->
-                <div class="menu-categoria text-muted small fw-bold mt-3 mb-2 px-3" style="letter-spacing: 1px;">VENTAS</div>
-                <ul>
-                    <li><a href="#" id="menu-pos" onclick="cargarModulo('/modulo/pos', this)" class="active"><i class="bi bi-cart3 me-2"></i> Punto de Venta</a></li>
-                    <li><a href="#" onclick="cargarModulo('/modulo/historial-ventas', this)"><i class="bi bi-receipt me-2"></i> Historial de Ventas</a></li>
-                    <li><a href="#" onclick="cargarModulo('/modulo/historial-cotizaciones', this)"><i class="bi bi-file-earmark-pdf me-2"></i> Historial de Cotizaciones</a></li>
-                </ul>
-
-                <!-- SECCIÓN: GESTIÓN -->
-                <div class="menu-categoria text-muted small fw-bold mt-4 mb-2 px-3" style="letter-spacing: 1px;">GESTIÓN</div>
-                <ul>
-                    <li><a href="#" onclick="cargarModulo('/modulo/inventario', this)"><i class="bi bi-box-seam me-2"></i> Inventario</a></li>
-                    <li><a href="#" onclick="alert('Próximamente: Proveedores')"><i class="bi bi-truck me-2"></i> Proveedores</a></li>
-                    <li><a href="#" onclick="alert('Próximamente: Clientes')"><i class="bi bi-people me-2"></i> Clientes</a></li>
-                </ul>
-
-                <!-- SECCIÓN: FINANZAS & REPORTES -->
-                <div class="menu-categoria text-muted small fw-bold mt-4 mb-2 px-3" style="letter-spacing: 1px;">CAJA Y REPORTES</div>
-                <ul>
-                    <li><a href="#" onclick="cargarModulo('/modulo/caja', this)"><i class="bi bi-safe me-2"></i> Cierre de Caja</a></li>
-                    <li><a href="#" onclick="alert('Próximamente: Reporte Financiero')"><i class="bi bi-graph-up-arrow me-2"></i> Estadísticas</a></li>
-                </ul>
-
-                <!-- SECCIÓN: ADMINISTRACIÓN -->
-                <div class="menu-categoria text-muted small fw-bold mt-4 mb-2 px-3" style="letter-spacing: 1px;">SISTEMA</div>
-                <ul>
-                    <li><a href="#" onclick="alert('Próximamente: Usuarios')"><i class="bi bi-person-badge me-2"></i> Usuarios</a></li>
-                    <li><a href="#" onclick="cargarModulo('/modulo/configuracion', this)"><i class="bi bi-gear me-2"></i> Configuración</a></li>
-                </ul>
-            </nav>
-        </aside>
-
-        <div id="contenido-principal" class="w-100 d-flex flex-column">
-            <header class="top-navbar d-flex align-items-center gap-3"> 
-
-                <button id="btn-toggle-menu" class="btn btn-light border-0 shadow-sm">
-                    <i class="bi bi-list fs-4"></i>
-                </button>
-
-                <div class="input-group w-50 shadow-sm">
-                    <span class="input-group-text bg-light border-0"><i class="bi bi-search text-muted"></i></span>
-                    <input type="search" id="input-busqueda" oninput="filtrarProductos()" class="form-control bg-light border-0" placeholder="Buscar producto por código o nombre...">
-                </div>
-
-                <div class="d-flex align-items-center gap-4">
-                    <div class="position-relative cursor-pointer text-muted"><i class="bi bi-envelope fs-5"></i></div>
-                    <div class="position-relative cursor-pointer text-muted">
-                        <i class="bi bi-bell fs-5"></i>
-                        <span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle"></span>
-                    </div>
-                    <div class="d-flex align-items-center gap-2 border-start ps-4">
-                        <img src="https://ui-avatars.com/api/?name=Carlos+A&background=2c2c2c&color=fff" alt="Avatar" class="rounded-circle" width="35">
-                        <div class="d-flex flex-column">
-                            <span class="fw-bold fs-6 lh-1">Carlos Apaza</span>
-                            <span class="text-muted small">Administrador</span>
-                        </div>
-                    </div>
-                </div>
-            </header>
-
-            <div id="area-trabajo" class="container-fluid p-4 flex-grow-1">
-            </div>
-        </div>
+<div id="dashboard-wrapper">
+  <aside id="sidebar" aria-label="Menú principal">
+    <div class="sidebar-header">
+      <a class="brand" href="?modulo=inicio" data-module="inicio" data-group="" data-label="Inicio" aria-label="PADCOYO, inicio" title="Inicio"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path fill="currentColor" d="m16 2 13 7-13 7L3 9 16 2ZM3 12l11 6v13L3 25V12Zm15 6 11-6v13l-11 6V18Z"/></svg><span class="brand-name">PADCOYO<small>2027</small></span></a>
+      <button id="btn-toggle-menu" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="Contraer menú"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
     </div>
-
-    <script src="/js/app.js"></script>
-    <script src="/js/router.js"></script>
-    <script src="/js/pos/productos.js"></script>
-    <script src="/js/pos/carrito.js"></script>
-    <script src="/js/pos/cotizacion.js"></script>
-
-    <script src="/bootstrap.bundle.min.js"></script>
-
-    <script src="/js/inventario/inventario.js"></script>
-
+    <nav class="menu-lateral" aria-label="Módulos">
+<section class="nav-group" data-nav-group="comercial">
+  <div class="menu-categoria">Comercial</div>
+  <div class="nav-group-body" id="nav-comercial"><ul><li><a href="?modulo=pos" data-module="pos" data-group="Comercial" data-label="Punto de Venta" data-route="/modulo/pos" title="Punto de Venta" aria-label="Punto de Venta"><i class="bi bi-cart3" aria-hidden="true"></i><span class="nav-label">Punto de Venta</span></a></li>
+<li><a href="?modulo=cotizaciones" data-module="cotizaciones" data-group="Comercial" data-label="Cotizaciones" data-route="/modulo/historial-cotizaciones" title="Cotizaciones" aria-label="Cotizaciones"><i class="bi bi-file-earmark-text" aria-hidden="true"></i><span class="nav-label">Cotizaciones</span></a></li>
+<li><a href="?modulo=ventas" data-module="ventas" data-group="Comercial" data-label="Ventas"  title="Ventas" aria-label="Ventas"><i class="bi bi-receipt" aria-hidden="true"></i><span class="nav-label">Ventas</span></a></li>
+<li>
+  <a href="?modulo=clientes" data-module="clientes" data-group="Comercial" data-label="Clientes" title="Clientes" aria-label="Clientes">
+    <i class="bi bi-people" aria-hidden="true"></i>
+    <span class="nav-label">Clientes</span>
+  </a>
+</li></ul></div>
+</section>
+<section class="nav-group" data-nav-group="inventario">
+  <button type="button" class="menu-categoria group-toggle" aria-expanded="true" aria-controls="nav-inventario"><span>Inventario</span><i class="bi bi-chevron-down" aria-hidden="true"></i></button>
+  <div class="nav-group-body" id="nav-inventario"><ul><li><a href="?modulo=inventario" data-module="inventario" data-group="Inventario" data-label="Inventario" data-route="/modulo/inventario" title="Inventario" aria-label="Inventario"><i class="bi bi-boxes" aria-hidden="true"></i><span class="nav-label">Inventario</span></a></li>
+<li><a href="?modulo=depositos" data-module="depositos" data-group="Inventario" data-label="Depósitos"  title="Depósitos" aria-label="Depósitos"><i class="bi bi-box" aria-hidden="true"></i><span class="nav-label">Depósitos</span></a></li>
+<li><a href="?modulo=movimientos" data-module="movimientos" data-group="Inventario" data-label="Movimientos"  title="Movimientos" aria-label="Movimientos"><i class="bi bi-shop" aria-hidden="true"></i><span class="nav-label">Movimientos</span></a></li>
+<li><a href="?modulo=transferencias" data-module="transferencias" data-group="Inventario" data-label="Transferencias"  title="Transferencias" aria-label="Transferencias"><i class="bi bi-arrow-left-right" aria-hidden="true"></i><span class="nav-label">Transferencias</span></a></li></ul></div>
+</section>
+<section class="nav-group" data-nav-group="compras">
+  <div class="menu-categoria">Compras</div>
+  <div class="nav-group-body" id="nav-compras"><ul><li><a href="?modulo=compras" data-module="compras" data-group="Compras" data-label="Compras"  title="Compras" aria-label="Compras"><i class="bi bi-truck" aria-hidden="true"></i><span class="nav-label">Compras</span></a></li>
+<li><a href="?modulo=proveedores" data-module="proveedores" data-group="Compras" data-label="Proveedores"  title="Proveedores" aria-label="Proveedores"><i class="bi bi-people" aria-hidden="true"></i><span class="nav-label">Proveedores</span></a></li></ul></div>
+</section>
+<section class="nav-group" data-nav-group="caja">
+  <div class="menu-categoria">Caja y reportes</div>
+  <div class="nav-group-body" id="nav-caja"><ul><li><a href="?modulo=caja" data-module="caja" data-group="Caja y reportes" data-label="Caja"  title="Caja" aria-label="Caja"><i class="bi bi-briefcase" aria-hidden="true"></i><span class="nav-label">Caja</span></a></li>
+<li><a href="?modulo=reportes" data-module="reportes" data-group="Caja y reportes" data-label="Reportes"  title="Reportes" aria-label="Reportes"><i class="bi bi-graph-up" aria-hidden="true"></i><span class="nav-label">Reportes</span></a></li></ul></div>
+</section>
+<section class="nav-group" data-nav-group="administracion">
+  <button type="button" class="menu-categoria group-toggle" aria-expanded="true" aria-controls="nav-administracion"><span>Administración</span><i class="bi bi-chevron-down" aria-hidden="true"></i></button>
+  <div class="nav-group-body" id="nav-administracion"><ul><li><a href="?modulo=usuarios" data-module="usuarios" data-group="Administración" data-label="Usuarios y Roles"  title="Usuarios y Roles" aria-label="Usuarios y Roles"><i class="bi bi-person-badge" aria-hidden="true"></i><span class="nav-label">Usuarios y Roles</span></a></li>
+<li><a href="?modulo=configuracion" data-module="configuracion" data-group="Administración" data-label="Configuración"  title="Configuración" aria-label="Configuración"><i class="bi bi-gear" aria-hidden="true"></i><span class="nav-label">Configuración</span></a></li></ul></div>
+</section>
+</nav>
+    <div class="sidebar-footer"><button class="logout-button" type="button" disabled title="Disponible al implementar autenticación" aria-label="Cerrar sesión (autenticación pendiente)"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span class="nav-label">Cerrar sesión</span></button></div>
+  </aside>
+  <div id="contenido-principal">
+    <header class="top-navbar">
+      <nav aria-label="Ruta de navegación" class="breadcrumb-bar">
+        <a href="?modulo=inicio" aria-label="Inicio" id="breadcrumb-home"><i class="bi bi-house-door" aria-hidden="true"></i></a>
+        <span id="breadcrumb-group"></span><span id="breadcrumb-separator" aria-hidden="true">/</span>
+        <strong id="breadcrumb-current" aria-current="page">Punto de venta</strong>
+      </nav>
+      <div class="profile-block">
+        <span class="profile-avatar" aria-hidden="true">{{ auth()->check() ? mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) : 'P' }}</span>
+        <div><strong>{{ auth()->check() ? auth()->user()->name : 'Entorno local' }}</strong><small>{{ auth()->check() ? 'Usuario' : 'Sin sesión autenticada' }}</small></div>
+      </div>
+    </header>
+    <main id="area-trabajo" aria-busy="false" tabindex="-1"></main>
+  </div>
+</div>
+<script src="/js/app.js"></script>
+<script src="/js/router.js"></script>
+<script src="/js/pos/productos.js"></script>
+<script src="/js/pos/carrito.js"></script>
+<script src="/js/pos/cotizacion.js"></script>
+<script src="/bootstrap.bundle.min.js"></script>
+<script src="/js/inventario/inventario.js"></script>
 </body>
-
 </html>

@@ -1,0 +1,548 @@
+/* ============================================================
+   PADCOYO — Punto de venta
+   Estilos propios del POS. No modifica el sidebar ni el navbar.
+   Cargado después de estilos.css.
+   ============================================================ */
+
+#area-trabajo[data-module="pos"] {
+    /* Ajustes del espacio y los controles del POS */
+    --pos-padding-superior: 10px;
+    --pos-padding-horizontal: 18px;
+    --pos-padding-inferior: 10px;
+    --pos-ancho-carrito: 390px;
+    --pos-separacion: 16px;
+    --pos-alto-control: 40px;
+    --pos-alto-categoria: 36px;
+    --pos-radio-control: 9px;
+    --pos-fondo-control: #ffffff;
+    /* Tarjetas: medidas y encuadre de las fotografías */
+    --tarjeta-radio: 15px;
+    --tarjeta-ancho-minimo: 166px;
+    --tarjeta-imagen-alto: 80px;
+    --tarjeta-imagen-padding: 4px;
+    --tarjeta-imagen-ajuste: contain; /* contain: completa; cover: recorte visual */
+    --tarjeta-imagen-zoom: 1;         /* 1 = original; 1.1 = acercar 10% */
+    --tarjeta-padding: 10px;
+    --tarjeta-padding-superior: 5px;
+    --tarjeta-gap: 12px;
+    --tarjeta-control-alto: 34px;
+    --tarjeta-nombre-fuente: 14px;
+    --tarjeta-precio-fuente: 17px;
+
+    padding: var(--pos-padding-superior)
+        var(--pos-padding-horizontal)
+        var(--pos-padding-inferior);
+}
+
+/* 01 — Distribución del catálogo y carrito */
+
+#area-trabajo[data-module="pos"] .pos-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--pos-ancho-carrito));
+    align-items: stretch;
+    gap: var(--pos-separacion);
+    min-height: 0;
+}
+
+#area-trabajo[data-module="pos"] .pos-catalogo {
+    gap: 12px;
+}
+
+#area-trabajo[data-module="pos"] .pos-toolbar {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+/* 02 — Buscador contextual y filtros */
+
+.pos-toolbar .context-search {
+    flex: 1;
+    min-width: 0;
+    min-height: var(--pos-alto-control);
+    padding: 5px 12px;
+    background: var(--pos-fondo-control);
+    border: 1px solid var(--borde-suave);
+    border-radius: var(--pos-radio-control);
+    box-shadow: 0 2px 6px rgba(32, 38, 48, 0.04);
+}
+
+.pos-toolbar .context-search input {
+    font-size: var(--buscador-fuente);
+    line-height: 1.5;
+}
+
+.pos-filter-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: var(--pos-alto-control);
+    padding: 0 13px;
+    font-size: 13px;
+    white-space: nowrap;
+    color: var(--grafito);
+    background: var(--pos-fondo-control);
+    border: 1px solid var(--borde-suave);
+    border-radius: var(--pos-radio-control);
+    box-shadow: 0 2px 6px rgba(32, 38, 48, 0.04);
+}
+
+.pos-filter-button:hover,
+.pos-filter-button[aria-expanded="true"],
+.pos-filter-button.has-filter {
+    background: #fce7e3;
+    border-color: var(--coral);
+}
+
+.pos-filter-panel {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    padding: 12px;
+    background: var(--blanco-calido);
+    border: 1px solid var(--borde-suave);
+    border-radius: var(--pos-radio-control);
+    flex-shrink: 0;
+}
+
+.pos-filter-panel[hidden] {
+    display: none;
+}
+
+.pos-filter-field {
+    flex: 1;
+    min-width: 0;
+}
+
+.pos-filter-field label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* 03 — Categorías rápidas: datos reales de Laravel */
+
+.pos-category-bar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    flex-shrink: 0;
+}
+
+.pos-category-track {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-inline: contain;
+    padding: 3px 1px;
+}
+
+.pos-category-track::-webkit-scrollbar {
+    display: none;
+}
+
+.pos-category-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    min-height: var(--pos-alto-categoria);
+    padding: 6px 13px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--grafito);
+    background: var(--pos-fondo-control);
+    border: 1px solid var(--borde-suave);
+    border-radius: var(--pos-radio-control);
+}
+
+.pos-category-chip:hover {
+    border-color: var(--coral);
+    background: #fff5f2;
+}
+
+.pos-category-chip.is-active {
+    background: var(--coral);
+    color: var(--grafito);
+    border-color: var(--coral);
+    font-weight: 600;
+}
+
+.pos-category-arrow {
+    display: grid;
+    place-items: center;
+    flex: 0 0 25px;
+    height: var(--pos-alto-categoria);
+    padding: 0;
+    color: var(--grafito);
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+}
+
+.pos-category-arrow:hover:not(:disabled) {
+    background: #dce1e6;
+}
+
+.pos-category-arrow:disabled {
+    opacity: 0.25;
+    cursor: default;
+}
+
+/* 04 — Carrito: un único separador y espacio útil */
+
+#area-trabajo[data-module="pos"] .cart-header {
+    flex-shrink: 0;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--borde-suave);
+}
+
+#area-trabajo[data-module="pos"] .cart-heading {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: var(--carrito-titulo);
+}
+
+/* 05 — Escritorio: ocupar la altura disponible, sin scroll exterior */
+
+@media (min-width: 992px) and (min-height: 560px) {
+    #dashboard-wrapper:has(#area-trabajo[data-module="pos"]) {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    #area-trabajo[data-module="pos"] {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden;
+        padding: var(--pos-padding-superior)
+            var(--pos-padding-horizontal)
+            var(--pos-padding-inferior);
+    }
+
+    #area-trabajo[data-module="pos"] .pos-layout {
+        flex: 1;
+        grid-template-rows: minmax(0, 1fr);
+    }
+
+    #area-trabajo[data-module="pos"] .pos-carrito {
+        min-height: 0;
+    }
+
+    #area-trabajo[data-module="pos"] .cart-container {
+        flex: 1;
+        min-height: 0;
+        height: auto;
+        overflow: hidden;
+    }
+
+    #area-trabajo[data-module="pos"] .productos-scroll-area {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+    }
+}
+
+@media (max-width: 1199px) and (min-width: 992px) {
+    #area-trabajo[data-module="pos"] {
+        --pos-ancho-carrito: 320px;
+    }
+}
+
+/* 06 — Ventanas pequeñas: preservar acceso a todos los controles */
+
+@media (max-width: 991px), (max-height: 559px) {
+    #area-trabajo[data-module="pos"] .pos-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #area-trabajo[data-module="pos"] .cart-container {
+        height: auto;
+        min-height: 280px;
+    }
+}
+
+@media (max-width: 767px) {
+    #area-trabajo[data-module="pos"] {
+        --pos-padding-horizontal: 10px;
+        --pos-alto-control: 44px;
+        --pos-alto-categoria: 42px;
+    }
+
+    .pos-toolbar .context-search input {
+        font-size: 16px;
+    }
+
+    .pos-filter-button {
+        padding: 0 9px;
+    }
+}
+
+
+/* 07 — Tarjetas de productos: dimensiones en el bloque inicial */
+
+#area-trabajo[data-module="pos"] #contenedor-productos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tarjeta-ancho-minimo)), 1fr));
+    gap: var(--tarjeta-gap);
+    margin: 0;
+}
+
+#contenedor-productos > .producto-col {
+    display: flex;
+    width: auto;
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+}
+
+#contenedor-productos > .col-12 {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+#area-trabajo[data-module="pos"] .producto-card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    background: #fff;
+    border: 1px solid var(--borde-suave);
+    border-radius: var(--tarjeta-radio);
+    overflow: hidden;
+    box-shadow: 0 3px 10px rgba(32, 38, 48, .05);
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+#area-trabajo[data-module="pos"] .producto-card:hover {
+    border-color: #b9c3cf;
+    box-shadow: 0 5px 14px rgba(32, 38, 48, .10);
+}
+
+.producto-media {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 100%;
+    height: var(--tarjeta-imagen-alto);
+    padding: var(--tarjeta-imagen-padding);
+    border: 0;
+    background: #fff;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.producto-media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: var(--tarjeta-imagen-ajuste);
+    object-position: center;
+    transform: scale(var(--tarjeta-imagen-zoom));
+    border-radius: 8px;
+}
+
+.producto-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 4px;
+    padding: var(--tarjeta-padding-superior) var(--tarjeta-padding) var(--tarjeta-padding);
+    text-align: left;
+}
+
+.producto-nombre {
+    min-height: 2.5em;
+    margin: 0;
+    color: var(--grafito);
+    font-size: var(--tarjeta-nombre-fuente);
+    font-weight: 600;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.producto-codigo {
+    margin: 0;
+    color: #647080;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.producto-precio {
+    margin: 0;
+    color: #a33e35;
+    font-size: var(--tarjeta-precio-fuente);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+}
+
+.producto-stock {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: fit-content;
+    max-width: 100%;
+    padding: 4px 6px;
+    border-radius: 6px;
+    background: #e3f3e9;
+    color: #22694e;
+    font-size: 11px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.producto-stock i {
+    flex-shrink: 0;
+    font-size: 7px;
+}
+
+.producto-stock.stock-bajo {
+    background: #fff3df;
+    color: #81530b;
+}
+
+.producto-stock.sin-stock {
+    background: #fce7e3;
+    color: #943a32;
+}
+
+.producto-stock.stock-desconocido {
+    background: var(--nube);
+    color: #46515f;
+}
+
+.producto-footer {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 var(--tarjeta-padding) var(--tarjeta-padding);
+    margin-top: auto;
+}
+
+.producto-cantidad {
+    display: grid;
+    grid-template-columns: 25px minmax(0, 1fr) 25px;
+    align-items: stretch;
+    flex: 1;
+    min-width: 0;
+    height: var(--tarjeta-control-alto);
+    border: 1px solid var(--borde-suave);
+    border-radius: 8px;
+    background: #fff;
+}
+
+.producto-cantidad button,
+.producto-cantidad input {
+    min-width: 0;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--grafito);
+    text-align: center;
+    font: inherit;
+}
+
+.producto-cantidad button {
+    font-size: 17px;
+}
+
+.producto-cantidad input {
+    font-size: 13px;
+    font-weight: 600;
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+.producto-cantidad input::-webkit-inner-spin-button,
+.producto-cantidad input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.producto-cantidad button:hover:not(:disabled) {
+    background: var(--nube);
+}
+
+.producto-agregar {
+    display: grid;
+    place-items: center;
+    flex: 0 0 38px;
+    height: var(--tarjeta-control-alto);
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: var(--coral);
+    color: var(--grafito);
+    font-size: 17px;
+    transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.producto-agregar:hover:not(:disabled) {
+    background: #f08b7f;
+}
+
+.producto-agregar:active:not(:disabled) {
+    transform: scale(.94);
+}
+
+.producto-cantidad button:disabled,
+.producto-cantidad input:disabled,
+.producto-agregar:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.cart-feedback {
+    flex-shrink: 0;
+    margin: 0 0 8px;
+    padding: 8px;
+    border-radius: 6px;
+    background: #fff3df;
+    color: #81530b;
+    font-size: 12px;
+}
+
+@media (max-width: 767px) {
+    #area-trabajo[data-module="pos"] {
+        --tarjeta-control-alto: 44px;
+        --tarjeta-imagen-alto: 100px;
+        --tarjeta-ancho-minimo: 164px;
+    }
+
+    .producto-cantidad {
+        grid-template-columns: 32px minmax(0, 1fr) 32px;
+    }
+
+    .producto-cantidad input {
+        font-size: 16px;
+    }
+
+    .producto-agregar {
+        flex-basis: 44px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .producto-card,
+    .producto-agregar {
+        transition: none !important;
+    }
+}

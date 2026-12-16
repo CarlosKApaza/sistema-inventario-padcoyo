@@ -1,44 +1,76 @@
-<div class="row animate__animated animate__fadeIn">
-    <div class="col-lg-8">
-        <div class="filter-bar d-flex justify-content-between align-items-center mb-4">
-            <div class="d-flex gap-3">
-
-                <select id="filtro-categoria" onchange="filtrarProductos()" class="form-select form-select-sm border-0 bg-light text-muted fw-semibold">
-                    <option value="" selected>Por Categoría</option>
-                    @foreach($categorias as $categoria)
-                    <option value="{{ $categoria->id }}">{{ $categoria->nombre }}</option>
-                    @endforeach
-                </select>
-
-                <select id="filtro-marca" onchange="filtrarProductos()" class="form-select form-select-sm border-0 bg-light text-muted fw-semibold">
-                    <option value="" selected>Por Marca</option>
-                    @foreach($marcas as $marca)
-                    <option value="{{ $marca->id }}">{{ $marca->nombre }}</option>
-                    @endforeach
-                </select>
-
+<div class="pos-layout">
+    <section class="pos-catalogo" aria-label="Catálogo de productos">
+        <div class="pos-toolbar">
+            <label for="buscar-pos" class="visually-hidden">Buscar productos en punto de venta</label>
+            <div class="context-search">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input type="search" id="buscar-pos" data-context-search
+                    placeholder="Buscar por código, nombre, marca o descripción...">
             </div>
-            <div class="d-flex gap-2">
-                <span class="text-muted small me-2 mt-1">Vista:</span>
-                <button class="btn btn-sm btn-dark"><i class="bi bi-grid-fill"></i></button>
-                <button class="btn btn-sm btn-outline-secondary border-0"><i class="bi bi-list-ul"></i></button>
-            </div>
+
+            <button type="button" class="pos-filter-button" id="pos-toggle-filtros"
+                aria-expanded="false" aria-controls="pos-panel-filtros">
+                <i class="bi bi-sliders" aria-hidden="true"></i>
+                <span>Filtros</span>
+            </button>
         </div>
 
+        <div class="pos-filter-panel" id="pos-panel-filtros" hidden>
+            <div class="pos-filter-field">
+                <label for="filtro-marca">Marca</label>
+                <select id="filtro-marca" class="form-select form-select-sm">
+                    <option value="">Todas las marcas</option>
+                    @foreach($marcas as $marca)
+                        <option value="{{ $marca->id }}">{{ $marca->nombre }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="pos-limpiar-filtros">
+                Limpiar filtros
+            </button>
+        </div>
+
+        <div class="pos-category-bar" aria-label="Categorías de productos">
+            <button type="button" class="pos-category-arrow" id="pos-categorias-anterior"
+                aria-label="Ver categorías anteriores" disabled>
+                <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            </button>
+
+            <div class="pos-category-track" id="pos-categorias">
+                <button type="button" class="pos-category-chip is-active" data-categoria="" aria-pressed="true">
+                    <i class="bi bi-grid" aria-hidden="true"></i>
+                    Todos
+                </button>
+                @foreach($categorias as $categoria)
+                    <button type="button" class="pos-category-chip" data-categoria="{{ $categoria->id }}" aria-pressed="false">
+                        {{ $categoria->nombre }}
+                    </button>
+                @endforeach
+            </div>
+
+            <button type="button" class="pos-category-arrow" id="pos-categorias-siguiente"
+                aria-label="Ver más categorías" disabled>
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+
+            <input type="hidden" id="filtro-categoria" value="">
+        </div>
+
+        <div class="visually-hidden" id="pos-resultados" role="status" aria-live="polite"></div>
         <div class="productos-scroll-area">
             <div class="row g-3" id="contenedor-productos">
             </div>
         </div>
-    </div>
+    </section>
 
-    <div class="col-lg-4">
-        <div class="cart-container p-4 shadow-sm d-flex flex-column h-100">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h5 class="titulo-playfair fw-bold m-0"><i class="bi bi-receipt me-2"></i> Venta Actual</h5>
+    <section class="pos-carrito" aria-label="Carrito de venta">
+        <div class="cart-container p-3 shadow-sm d-flex flex-column">
+            <div class="cart-header d-flex justify-content-between align-items-center">
+                <h5 class="cart-heading m-0"><i class="bi bi-cart3 me-2" aria-hidden="true"></i> Carrito de Venta</h5>
                 <button onclick="vaciarCarrito()" class="btn btn-sm btn-outline-danger border-0"><i class="bi bi-trash"></i> Vaciar</button>
             </div>
-            <hr class="text-muted mt-0">
 
+            <p id="cart-feedback" class="cart-feedback" role="status" hidden></p>
             <div id="cart-items-container" class="cart-items flex-grow-1 overflow-auto mb-3">
                 <div class="text-center text-muted my-5">
                     <i class="bi bi-bag-x display-4 d-block mb-3 opacity-50"></i>
@@ -52,10 +84,10 @@
                     <span id="cart-total-text" class="fs-4 fw-bold text-dark">Bs. 0.00</span>
                 </div>
                 <div class="d-grid gap-2">
-                    <button class="btn btn-dark btn-lg fw-bold"><i class="bi bi-cash me-2"></i> Cobrar Efectivo</button>
+                    <button type="button" class="btn btn-dark btn-lg fw-bold" disabled title="Cobro pendiente de implementación"><i class="bi bi-cash me-2"></i> Cobrar Efectivo</button>
                     <div class="row g-2">
                         <div class="col-6">
-                            <button class="btn btn-outline-dark w-100"><i class="bi bi-qr-code me-1"></i> QR</button>
+                            <button type="button" class="btn btn-outline-dark w-100" disabled title="QR pendiente de implementación"><i class="bi bi-qr-code me-1"></i> QR</button>
                         </div>
                         <div class="col-6">
                             <button class="btn btn-outline-secondary w-100" onclick="abrirModalCotizar()">
@@ -66,7 +98,7 @@
                 </div>
             </div>
         </div>
-    </div>
+    </section>
 </div>
 
 <!-- Modal Detalle del Producto Modificado -->

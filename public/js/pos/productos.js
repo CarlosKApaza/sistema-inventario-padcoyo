@@ -1,21 +1,138 @@
+// Controles contextuales del POS. Se inicializan al cargar su vista.
+function inicializarControlesPOS() {
+    const area = document.querySelector('.pos-catalogo');
+
+    if (!area || area.dataset.controlesListos) {
+        return;
+    }
+
+    area.dataset.controlesListos = 'true';
+
+    const buscador = document.getElementById('buscar-pos');
+    const categoria = document.getElementById('filtro-categoria');
+    const marca = document.getElementById('filtro-marca');
+    const track = document.getElementById('pos-categorias');
+    const anterior = document.getElementById('pos-categorias-anterior');
+    const siguiente = document.getElementById('pos-categorias-siguiente');
+    const botonFiltros = document.getElementById('pos-toggle-filtros');
+    const panelFiltros = document.getElementById('pos-panel-filtros');
+    let esperaBusqueda;
+
+    function aplicarFiltros() {
+        clearTimeout(esperaBusqueda);
+
+        const lista = area.querySelector('.productos-scroll-area');
+        lista.scrollTop = 0;
+
+        filtrarProductos();
+
+        botonFiltros.classList.toggle('has-filter', marca.value !== '');
+    }
+
+    function seleccionarCategoria(valor) {
+        categoria.value = valor;
+
+        track.querySelectorAll('[data-categoria]').forEach(boton => {
+            const seleccionado = boton.dataset.categoria === valor;
+            boton.classList.toggle('is-active', seleccionado);
+            boton.setAttribute('aria-pressed', String(seleccionado));
+        });
+
+        aplicarFiltros();
+    }
+
+    function actualizarFlechas() {
+        anterior.disabled = track.scrollLeft <= 1;
+        siguiente.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
+    }
+
+    function desplazarCategorias(direccion) {
+        const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        track.scrollBy({
+            left: direccion * Math.max(100, track.clientWidth * 0.65),
+            behavior: reducido ? 'auto' : 'smooth'
+        });
+    }
+
+    buscador.addEventListener('input', () => {
+        clearTimeout(esperaBusqueda);
+        esperaBusqueda = setTimeout(() => {
+            if (area.isConnected) {
+                aplicarFiltros();
+            }
+        }, 180);
+    });
+
+    buscador.addEventListener('keydown', event => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            aplicarFiltros();
+        }
+    });
+
+    track.addEventListener('click', event => {
+        const boton = event.target.closest('[data-categoria]');
+
+        if (boton) {
+            seleccionarCategoria(boton.dataset.categoria);
+        }
+    });
+
+    track.addEventListener('scroll', actualizarFlechas, { passive: true });
+    anterior.addEventListener('click', () => desplazarCategorias(-1));
+    siguiente.addEventListener('click', () => desplazarCategorias(1));
+
+    botonFiltros.addEventListener('click', () => {
+        panelFiltros.hidden = !panelFiltros.hidden;
+        botonFiltros.setAttribute('aria-expanded', String(!panelFiltros.hidden));
+    });
+
+    marca.addEventListener('change', aplicarFiltros);
+
+    document.getElementById('pos-limpiar-filtros').addEventListener('click', () => {
+        buscador.value = '';
+        marca.value = '';
+        seleccionarCategoria('');
+    });
+
+    requestAnimationFrame(actualizarFlechas);
+
+    if (typeof ResizeObserver !== 'undefined') {
+        const observador = new ResizeObserver(actualizarFlechas);
+        observador.observe(track);
+
+        // Desconectar al salir del módulo para evitar observadores acumulados.
+        const salida = new MutationObserver(() => {
+            if (!area.isConnected) {
+                observador.disconnect();
+                salida.disconnect();
+                clearTimeout(esperaBusqueda);
+            }
+        });
+        salida.observe(document.getElementById('area-trabajo'), { childList: true });
+    }
+}
+
 
 function cargarProductos() {
     const contenedor = document.getElementById('contenedor-productos');
-    if (!contenedor) return; // Si no estamos en la pantalla de ventas, no hace nada
+    if (!contenedor) return;
+
+    inicializarControlesPOS();
 
     // 1. ¿Ya tenemos los datos guardados en memoria RAM? ¡Píntalos de golpe!
     if (datosProductosGlobal) {
-        renderizarTarjetasProductos(datosProductosGlobal, contenedor);
+        filtrarProductos();
         return; // Salimos para no molestar a Laravel
     }
 
 
     // 2. Si es la primera vez, vamos a Laravel por el JSON
     fetch('/api/productos')
-        .then(response => response.json())
+        .then(response => { if (!response.ok) throw new Error('HTTP '+response.status); return response.json(); })
         .then(productos => {
             datosProductosGlobal = productos; // Guardamos el JSON en secreto
-            renderizarTarjetasProductos(productos, contenedor);
+            if (contenedor.isConnected) filtrarProductos();
         })
         .catch(error => {
             console.error("Error cargando productos:", error);
@@ -25,33 +142,164 @@ function cargarProductos() {
 
 
 
-function renderizarTarjetasProductos(productos, contenedor) {
-    contenedor.innerHTML = '';
-    productos.forEach(p => {
-        let imgUrl = p.imagen ? `/storage/${p.imagen}` : '/img/sin-foto.png';
+// Datos del catálogo: el stock se consulta en el modelo actual, no se inventa.
+function obtenerProductoPOS(id) {
+    return datosProductosGlobal?.find(producto => String(producto.id) === String(id));
+}
 
-        // Limpiamos las comillas solo para el texto oculto de la imagen (por ultra seguridad)
-        const nombreSeguro = (p.nombre || '').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+function stockProductoPOS(producto) {
+    const stock = producto?.stock_actual;
+    if (stock === null || stock === undefined || stock === '') return null;
+    const numero = Number(stock);
+    return Number.isFinite(numero) && numero >= 0 ? Math.floor(numero) : null;
+}
 
-        const tarjetaHTML = `
-    <div class="col-lg-3 col-md-4 col-sm-6">
-        <div class="card h-100 border-0 shadow-sm producto-card">
-            <img src="${imgUrl}" class="card-img-top object-fit-cover" style="height: 100px; cursor: pointer;" alt="${nombreSeguro}" onclick="verDetallesProducto(${p.id})">
-            <div class="card-body text-center p-2">
-                <h6 class="fw-bold mb-1" style="font-size: 0.85rem;">${p.nombre}</h6> 
-                <p class="text-muted small mb-1" style="font-size: 0.75rem;">Cod: ${p.codigo}</p>
-                <p class="fw-bold text-primary mb-2">Bs. ${p.precio_venta}</p>
-                
-                <button onclick="agregarAlCarrito(${p.id})" class="btn btn-sm btn-outline-dark w-100 rounded-pill fw-semibold" style="font-size: 0.8rem;">
-                    <i class="bi bi-plus"></i> Agregar
-                </button>
-            </div>
-        </div>
-    </div>`;
-        contenedor.innerHTML += tarjetaHTML;
+function precioProductoPOS(producto) {
+    const precio = Number(producto?.precio_venta);
+    return Number.isFinite(precio) && precio > 0 ? precio : null;
+}
+
+function cantidadEnCarritoPOS(id) {
+    return carrito.find(item => String(item.id) === String(id))?.cantidad || 0;
+}
+
+function cantidadDisponiblePOS(producto) {
+    const stock = stockProductoPOS(producto);
+    return stock === null ? 0 : Math.max(0, stock - cantidadEnCarritoPOS(producto.id));
+}
+
+function escaparPOS(texto) {
+    return String(texto ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+}
+
+function obtenerImagenProducto(producto) {
+    if (!producto?.imagen) return null;
+    const partes = String(producto.imagen).split('/');
+    if (partes.some(parte => !parte || parte === '.' || parte === '..')) return null;
+    return '/storage/' + partes.map(encodeURIComponent).join('/');
+}
+
+// SVG local: no depende de servicios externos ni de archivos de foto existentes.
+const imagenVaciaPOS = 'data:image/svg+xml,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100"><rect width="120" height="100" rx="10" fill="#EEF1F4"/><g fill="none" stroke="#83909e" stroke-width="2.5" stroke-linejoin="round"><path d="M60 25 83 38 60 51 37 38Z M37 38V64L60 77 83 64V38 M60 51V77"/></g></svg>'
+);
+
+function configurarImagenPOS(imagen, producto) {
+    imagen.onerror = () => {
+        imagen.onerror = null;
+        imagen.src = imagenVaciaPOS;
+    };
+    imagen.src = obtenerImagenProducto(producto) || imagenVaciaPOS;
+}
+
+function formatearMoneda(valor) {
+    return Number(valor).toFixed(2);
+}
+
+function formatearNumero(valor) {
+    return new Intl.NumberFormat('es-BO').format(valor);
+}
+
+function sincronizarTarjetasPOS() {
+    document.querySelectorAll('.producto-card[data-producto-id]').forEach(tarjeta => {
+        const producto = obtenerProductoPOS(tarjeta.dataset.productoId);
+        if (!producto) return;
+        const disponible = cantidadDisponiblePOS(producto);
+        const habilitado = disponible > 0 && precioProductoPOS(producto) !== null;
+        const entrada = tarjeta.querySelector('.producto-cantidad input');
+        const menos = tarjeta.querySelector('[data-cambio="-1"]');
+        const mas = tarjeta.querySelector('[data-cambio="1"]');
+        const agregar = tarjeta.querySelector('.producto-agregar');
+
+        entrada.max = disponible;
+        entrada.disabled = !habilitado;
+        entrada.value = habilitado
+            ? Math.min(disponible, Math.max(1, Number.parseInt(entrada.value, 10) || 1))
+            : 0;
+        menos.disabled = !habilitado || Number(entrada.value) <= 1;
+        mas.disabled = !habilitado || Number(entrada.value) >= disponible;
+        agregar.disabled = !habilitado;
+        agregar.title = habilitado ? 'Agregar al carrito'
+            : precioProductoPOS(producto) === null ? 'Precio por confirmar'
+            : 'No hay más existencias disponibles para este borrador';
     });
 }
 
+function cambiarCantidadTarjeta(id, cambio) {
+    const entrada = document.getElementById('cantidad-producto-' + id);
+    if (!entrada || entrada.disabled) return;
+    entrada.value = (Number.parseInt(entrada.value, 10) || 1) + cambio;
+    sincronizarTarjetasPOS();
+}
+
+function agregarProductoDesdeTarjeta(id) {
+    const entrada = document.getElementById('cantidad-producto-' + id);
+    if (!entrada || entrada.disabled) return;
+    sincronizarTarjetasPOS();
+    if (agregarAlCarrito(id, Number(entrada.value))) {
+        entrada.value = 1;
+        sincronizarTarjetasPOS();
+    }
+}
+
+// Las tarjetas mantienen la consulta de detalle y los controles de cantidad.
+function renderizarTarjetasProductos(productos, contenedor) {
+    if (!contenedor) return;
+    if (!productos.length) {
+        contenedor.innerHTML = '<div class="col-12 text-center text-muted py-5"><i class="bi bi-search me-2" aria-hidden="true"></i>No encontramos productos con estos filtros.</div>';
+        return;
+    }
+
+    const tarjetas = productos.map(producto => {
+        const id = Number(producto.id);
+        if (!Number.isSafeInteger(id) || id <= 0) return '';
+        const nombre = escaparPOS(producto.nombre);
+        const codigo = escaparPOS(producto.codigo);
+        const stock = stockProductoPOS(producto);
+        const minimo = Number(producto.stock_minimo ?? 0);
+        const precio = precioProductoPOS(producto);
+        const unidad = escaparPOS(producto.unidad_medida || 'und.');
+        const bajo = stock !== null && stock > 0 && stock <= minimo;
+        const clase = stock === null ? 'stock-desconocido' : stock === 0 ? 'sin-stock' : bajo ? 'stock-bajo' : '';
+        const textoStock = stock === null ? 'Stock por confirmar'
+            : stock === 0 ? 'Agotado'
+            : (bajo ? 'Stock bajo: ' : 'Stock: ') + formatearNumero(stock) + ' ' + unidad;
+        const textoPrecio = precio === null ? 'Precio por confirmar' : 'Bs. ' + formatearMoneda(precio);
+
+        return [
+            '<div class="producto-col">',
+            '<article class="producto-card" data-producto-id="' + id + '">',
+            '<button type="button" class="producto-media" aria-label="Ver detalle de ' + nombre + '" onclick="verDetallesProducto(' + id + ')">',
+            '<img alt="' + nombre + '" loading="lazy" decoding="async">',
+            '</button>',
+            '<div class="producto-body">',
+            '<h3 class="producto-nombre">' + nombre + '</h3>',
+            '<p class="producto-codigo">' + codigo + '</p>',
+            '<p class="producto-precio">' + textoPrecio + '</p>',
+            '<span class="producto-stock ' + clase + '"><i class="bi bi-circle-fill" aria-hidden="true"></i>' + textoStock + '</span>',
+            '</div>',
+            '<div class="producto-footer">',
+            '<div class="producto-cantidad">',
+            '<button type="button" data-cambio="-1" aria-label="Disminuir cantidad de ' + nombre + '" onclick="cambiarCantidadTarjeta(' + id + ', -1)">−</button>',
+            '<input type="number" min="1" step="1" value="1" id="cantidad-producto-' + id + '" aria-label="Cantidad de ' + nombre + '" onchange="sincronizarTarjetasPOS()">',
+            '<button type="button" data-cambio="1" aria-label="Aumentar cantidad de ' + nombre + '" onclick="cambiarCantidadTarjeta(' + id + ', 1)">+</button>',
+            '</div>',
+            '<button type="button" class="producto-agregar" aria-label="Agregar ' + nombre + ' al carrito" onclick="agregarProductoDesdeTarjeta(' + id + ')"><i class="bi bi-cart3" aria-hidden="true"></i></button>',
+            '</div></article></div>'
+        ].join('');
+    });
+
+    contenedor.innerHTML = tarjetas.join('');
+    contenedor.querySelectorAll('.producto-card').forEach(tarjeta => {
+        configurarImagenPOS(tarjeta.querySelector('img'), obtenerProductoPOS(tarjeta.dataset.productoId));
+    });
+    sincronizarTarjetasPOS();
+}
 
 // Funciones para controlar el número interno del modal
 function ajustarContadorModal(valor) {
@@ -64,13 +312,13 @@ function ajustarContadorModal(valor) {
 
 
 function verDetallesProducto(id) {
-    const p = datosProductosGlobal.find(prod => prod.id === id);
+    const p = obtenerProductoPOS(id);
     if (!p) return;
 
     // Reseteamos el contador del modal siempre a 1 al abrirlo
     document.getElementById('detalle-cantidad-input').value = 1;
 
-    document.getElementById('detalle-img').src = p.imagen ? `/storage/${p.imagen}` : 'https://via.placeholder.com/300?text=Sin+Imagen';
+    configurarImagenPOS(document.getElementById('detalle-img'), p);
     document.getElementById('detalle-categoria').textContent = p.categoria ? p.categoria.nombre : 'S/C';
     document.getElementById('detalle-nombre').textContent = p.nombre;
     document.getElementById('detalle-codigo').textContent = p.codigo;
@@ -88,12 +336,9 @@ function verDetallesProducto(id) {
     btnAgregar.onclick = () => {
         const cantidadAñadir = parseInt(document.getElementById('detalle-cantidad-input').value) || 1;
 
-        // for (let i = 0; i < cantidadAñadir; i++) {
-        //     agregarAlCarrito(p.id, p.nombre, p.precio_venta, p.codigo);
-        // }
-
-        agregarAlCarrito(p.id, cantidadAñadir);
-        modalInstance.hide(); // Cerramos usando la instancia fresca
+        if (agregarAlCarrito(p.id, cantidadAñadir)) {
+            modalInstance.hide();
+        }
     };
 
     modalInstance.show(); // Mostramos la instancia fresca
@@ -107,7 +352,7 @@ function filtrarProductos() {
     if (!contenedor || !datosProductosGlobal) return;
 
     // 1. Capturamos lo que el usuario seleccionó o escribió en la pantalla
-    const textoBusqueda = document.getElementById('input-busqueda').value.toLowerCase().trim();
+    const textoBusqueda = normalizarConsulta(document.getElementById('buscar-pos')?.value);
     const categoriaSeleccionada = document.getElementById('filtro-categoria') ? document.getElementById('filtro-categoria').value : '';
     const marcaSeleccionada = document.getElementById('filtro-marca') ? document.getElementById('filtro-marca').value : '';
 
@@ -115,8 +360,15 @@ function filtrarProductos() {
     const productosFiltrados = datosProductosGlobal.filter(p => {
 
         // Condición A: ¿El nombre o el código coinciden con lo escrito?
-        const coincideTexto = p.nombre.toLowerCase().includes(textoBusqueda) ||
-            p.codigo.toLowerCase().includes(textoBusqueda);
+        const campos = [
+            p.nombre,
+            p.codigo,
+            p.marca?.nombre,
+            p.descripcion
+        ];
+
+        const textoProducto = normalizarConsulta(campos.filter(Boolean).join(' '));
+        const coincideTexto = textoBusqueda.split(/\s+/).every(palabra => textoProducto.includes(palabra));
 
         // Condición B: ¿Está en la categoría seleccionada? (Si está vacío, pasan todos)
         const coincideCategoria = categoriaSeleccionada === "" ||
@@ -132,4 +384,9 @@ function filtrarProductos() {
 
     // 3. Redibujamos las tarjetas en la pantalla usando la misma función que ya tenías
     renderizarTarjetasProductos(productosFiltrados, contenedor);
+
+    const estado = document.getElementById('pos-resultados');
+    if (estado) {
+        estado.textContent = productosFiltrados.length + ' productos encontrados';
+    }
 }
