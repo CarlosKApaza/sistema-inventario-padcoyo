@@ -1,0 +1,219 @@
+[1mdiff --git a/public/estilos.css b/public/estilos.css[m
+[1mindex cfbdf6a..159c609 100644[m
+[1m--- a/public/estilos.css[m
+[1m+++ b/public/estilos.css[m
+[36m@@ -20,7 +20,9 @@[m [m:root {[m
+     --bs-body-bg: var(--nube);[m
+     --bs-primary: #a33e35;[m
+     --bs-primary-rgb: 163,62,53;[m
+[32m+[m
+     /* 02 — AJUSTES MANUALES DEL MENÚ LATERAL */[m
+[32m+[m
+     --sidebar-ancho: 238px; /* Ancho del menú abierto */[m
+     --sidebar-ancho-mini: 66px; /* Ancho del menú minimizado */[m
+     --sidebar-padding: 12px; /* Espacio respecto a sus bordes */[m
+[36m@@ -34,17 +36,21 @@[m [m:root {[m
+     --menu-gap-icono: 11px; /* Distancia icono-texto */[m
+     --menu-indentacion: 10px; /* Padding horizontal de opciones */[m
+     --menu-radio: 7px;[m
+[32m+[m
+     /* 02.1 — MENÚ EN VENTANAS DE POCA ALTURA (hasta 780px) */[m
+     --sidebar-padding-compacto: 10px;[m
+     --menu-alto-fila-compacto: 30px;[m
+     --menu-gap-filas-compacto: 1px;[m
+     --menu-gap-grupos-compacto: 6px;[m
+     --menu-gap-titulo-compacto: 4px;[m
+[32m+[m
+     /* 03 — ANIMACIONES */[m
+[31m-    --duracion-sidebar: 320ms;[m
+[31m-    --duracion-grupo: 280ms;[m
+[31m-    --duracion-texto: 200ms;[m
+[32m+[m[32m    --duracion-sidebar: 1020ms;[m
+[32m+[m[32m    --duracion-grupo: 580ms;[m
+[32m+[m[32m    --duracion-texto: 400ms;[m
+     --curva-menu: cubic-bezier(.22,.61,.36,1);[m
+[32m+[m
+[32m+[m
+     /* 04 — NAVBAR SUPERIOR Y ÁREA DE TRABAJO */[m
+     --navbar-alto: 56px;[m
+     --navbar-padding-x: 20px;[m
+[36m@@ -54,14 +60,17 @@[m [m:root {[m
+     --workspace-padding: 20px;[m
+     --titulo-modulo: 22px;[m
+     --subtitulo-modulo: 12px;[m
+[32m+[m
+[32m+[m
+     /* 05 — CONTROLES DEL POS */[m
+[31m-    --pos-gap: 14px; /* Separación catálogo y carrito */[m
+[32m+[m[32m    --pos-gap: 16px; /* Separación catálogo y carrito */[m
+     --pos-gap-controles: 10px; /* Espacio entre buscador y filtros */[m
+[31m-    --buscador-alto: 38px;[m
+[32m+[m[32m    --buscador-alto: 40px;[m
+     --buscador-fuente: 13px;[m
+[31m-    --filtro-alto: 34px;[m
+[32m+[m[32m    --filtro-alto: 36px;[m
+     --filtro-fuente: 12px;[m
+     --carrito-titulo: 17px;[m
+[32m+[m[32m    --pos-carrito-ancho: 390px;[m
+ }[m
+ [m
+ /* FUENTES LOCALES */[m
+[36m@@ -583,13 +592,11 @@[m [m.module-heading-icon > i {[m
+ .context-search {[m
+     display: flex;[m
+     align-items: center;[m
+[31m-    gap: 9px;[m
+[31m-    background: #fff;[m
+[31m-    border: 1px solid var(--borde-suave);[m
+[31m-    border-radius: 8px;[m
+[31m-    padding: 4px 11px;[m
+[32m+[m[32m    gap: 10px;[m
+     min-height: var(--buscador-alto);[m
+[31m-    margin-bottom: 12px;[m
+[32m+[m[32m    padding: 6px 12px;[m
+[32m+[m[32m    border-radius: 12px;[m
+[32m+[m[32m    margin-bottom: 0;[m
+ }[m
+ [m
+ .context-search > i {[m
+[36m@@ -627,9 +634,11 @@[m [m.module-panel {[m
+ }[m
+ [m
+ .filter-bar {[m
+[32m+[m[32m    display: flex;[m
+[32m+[m[32m    align-items: center;[m
+[32m+[m[32m    gap: 10px;[m
+     padding: 8px;[m
+[31m-    gap: 8px;[m
+[31m-    flex-wrap: wrap;[m
+[32m+[m[32m    border-radius: 12px;[m
+ }[m
+ [m
+ .pos-filtros {[m
+[36m@@ -673,6 +682,8 @@[m [m.pos-vistas .btn {[m
+ }[m
+ [m
+ .producto-card {[m
+[32m+[m[32m    border-radius: 14px;[m
+[32m+[m[32m    overflow: hidden;[m
+     transition: box-shadow 150ms,border-color 150ms;[m
+ }[m
+ [m
+[36m@@ -716,21 +727,28 @@[m [m.module-panel {[m
+ [m
+ .pos-layout {[m
+     display: grid;[m
+[31m-    grid-template-columns: minmax(0,2.05fr) minmax(0,1fr);[m
+[32m+[m[32m    grid-template-columns: minmax(0, 1fr) var(--pos-carrito-ancho);[m
+     gap: var(--pos-gap);[m
+[32m+[m[32m    align-items: start;[m
+     min-width: 0;[m
+[32m+[m[32m    min-height: 0;[m
+ }[m
+ [m
+ .pos-catalogo,[m
+ .pos-carrito {[m
+[32m+[m[32m    display: flex;[m
+[32m+[m[32m    flex-direction: column;[m
+     min-width: 0;[m
+     min-height: 0;[m
+[32m+[m[32m    align-self: stretch;[m
+ }[m
+ [m
+ .pos-catalogo {[m
+     display: flex;[m
+     flex-direction: column;[m
+     gap: var(--pos-gap-controles);[m
+[32m+[m[32m    min-width: 0;[m
+[32m+[m[32m    min-height: 0;[m
+ }[m
+ [m
+ .pos-catalogo .context-search,[m
+[36m@@ -740,9 +758,11 @@[m [m.pos-catalogo .filter-bar {[m
+ }[m
+ [m
+ .productos-scroll-area {[m
+[31m-    min-width: 0;[m
+[32m+[m[32m     flex: 1;[m
+[32m+[m[32m    overflow-y: auto;[m
+[32m+[m[32m    overflow-x: hidden;[m
+     min-height: 0;[m
+[31m-    padding: 2px 4px 8px;[m
+[32m+[m[32m    padding-right: 6px;[m
+ }[m
+ [m
+ .pos-carrito .cart-container {[m
+[36m@@ -751,8 +771,12 @@[m [m.pos-carrito .cart-container {[m
+ }[m
+ [m
+ .cart-heading {[m
+[32m+[m[32m    display: flex;[m
+[32m+[m[32m    align-items: center;[m
+[32m+[m[32m    gap: 8px;[m
+     font-size: var(--carrito-titulo);[m
+[31m-    font-weight: 600;[m
+[32m+[m[32m    font-weight: 700;[m
+[32m+[m[32m    margin: 0;[m
+ }[m
+ [m
+ .cart-heading i {[m
+[36m@@ -760,13 +784,17 @@[m [m.cart-heading i {[m
+ }[m
+ [m
+ .pos-carrito .cart-items {[m
+[32m+[m[32m    flex: 1;[m
+     min-height: 0;[m
+[31m-    overflow: auto;[m
+[31m-    overscroll-behavior: contain;[m
+[32m+[m[32m    overflow-y: auto;[m
+[32m+[m[32m    overflow-x: hidden;[m
+[32m+[m[32m    margin-bottom: 12px;[m
+ }[m
+ [m
+ .pos-carrito .cart-totals {[m
+     flex-shrink: 0;[m
+[32m+[m[32m    padding-top: 12px;[m
+[32m+[m[32m    border-top: 1px solid var(--borde-suave);[m
+ }[m
+ [m
+ .cart-empty {[m
+[36m@@ -783,6 +811,13 @@[m [m.pos-carrito .cart-totals .btn-lg {[m
+     padding: 10px;[m
+ }[m
+ [m
+[32m+[m[32m.pos-carrito .cart-header,[m
+[32m+[m[32m.pos-carrito .d-flex.justify-content-between.align-items-center.mb-3 {[m
+[32m+[m[32m    margin-bottom: 10px !important;[m
+[32m+[m[32m    padding-bottom: 10px;[m
+[32m+[m[32m    border-bottom: 1px solid var(--borde-suave);[m
+[32m+[m[32m}[m
+[32m+[m
+ /* 10 — SKELETON */[m
+ [m
+ .skeleton-block {[m
+[36m@@ -828,6 +863,10 @@[m [m@media (min-width: 992px) and (min-height: 560px) {[m
+         flex-direction: column;[m
+         overflow: hidden;[m
+         min-height: 0;[m
+[32m+[m[32m        padding-top: 10px;[m
+[32m+[m[32m        padding-right: 18px;[m
+[32m+[m[32m        padding-bottom: 18px;[m
+[32m+[m[32m        padding-left: 18px;[m
+     }[m
+ [m
+     #area-trabajo[data-module="pos"] .module-heading {[m
+[36m@@ -896,8 +935,12 @@[m [m@media (max-width: 991px) {[m
+     }[m
+ [m
+     .pos-carrito .cart-container {[m
+[31m-        min-height: 280px;[m
+[31m-        height: auto;[m
+[32m+[m[32m        display: flex;[m
+[32m+[m[32m        flex-direction: column;[m
+[32m+[m[32m        min-height: calc(100vh - 150px);[m
+[32m+[m[32m        height: 100%;[m
+[32m+[m[32m        padding: 14px 14px 16px;[m
+[32m+[m[32m        border-radius: 14px;[m
+     }[m
+ [m
+     .pos-carrito .cart-items {[m

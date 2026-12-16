@@ -20,7 +20,9 @@
     --bs-body-bg: var(--nube);
     --bs-primary: #a33e35;
     --bs-primary-rgb: 163,62,53;
+
     /* 02 — AJUSTES MANUALES DEL MENÚ LATERAL */
+
     --sidebar-ancho: 238px; /* Ancho del menú abierto */
     --sidebar-ancho-mini: 66px; /* Ancho del menú minimizado */
     --sidebar-padding: 12px; /* Espacio respecto a sus bordes */
@@ -34,17 +36,21 @@
     --menu-gap-icono: 11px; /* Distancia icono-texto */
     --menu-indentacion: 10px; /* Padding horizontal de opciones */
     --menu-radio: 7px;
+
     /* 02.1 — MENÚ EN VENTANAS DE POCA ALTURA (hasta 780px) */
     --sidebar-padding-compacto: 10px;
     --menu-alto-fila-compacto: 30px;
     --menu-gap-filas-compacto: 1px;
     --menu-gap-grupos-compacto: 6px;
     --menu-gap-titulo-compacto: 4px;
+
     /* 03 — ANIMACIONES */
-    --duracion-sidebar: 320ms;
-    --duracion-grupo: 280ms;
-    --duracion-texto: 200ms;
+    --duracion-sidebar: 1020ms;
+    --duracion-grupo: 580ms;
+    --duracion-texto: 400ms;
     --curva-menu: cubic-bezier(.22,.61,.36,1);
+
+
     /* 04 — NAVBAR SUPERIOR Y ÁREA DE TRABAJO */
     --navbar-alto: 56px;
     --navbar-padding-x: 20px;
@@ -54,14 +60,17 @@
     --workspace-padding: 20px;
     --titulo-modulo: 22px;
     --subtitulo-modulo: 12px;
+
+
     /* 05 — CONTROLES DEL POS */
-    --pos-gap: 14px; /* Separación catálogo y carrito */
+    --pos-gap: 16px; /* Separación catálogo y carrito */
     --pos-gap-controles: 10px; /* Espacio entre buscador y filtros */
-    --buscador-alto: 38px;
+    --buscador-alto: 40px;
     --buscador-fuente: 13px;
-    --filtro-alto: 34px;
+    --filtro-alto: 36px;
     --filtro-fuente: 12px;
     --carrito-titulo: 17px;
+    --pos-carrito-ancho: 390px;
 }
 
 /* FUENTES LOCALES */
@@ -583,13 +592,11 @@ select {
 .context-search {
     display: flex;
     align-items: center;
-    gap: 9px;
-    background: #fff;
-    border: 1px solid var(--borde-suave);
-    border-radius: 8px;
-    padding: 4px 11px;
+    gap: 10px;
     min-height: var(--buscador-alto);
-    margin-bottom: 12px;
+    padding: 6px 12px;
+    border-radius: 12px;
+    margin-bottom: 0;
 }
 
 .context-search > i {
@@ -627,9 +634,11 @@ select {
 }
 
 .filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     padding: 8px;
-    gap: 8px;
-    flex-wrap: wrap;
+    border-radius: 12px;
 }
 
 .pos-filtros {
@@ -673,6 +682,8 @@ select {
 }
 
 .producto-card {
+    border-radius: 14px;
+    overflow: hidden;
     transition: box-shadow 150ms,border-color 150ms;
 }
 
@@ -716,21 +727,28 @@ select {
 
 .pos-layout {
     display: grid;
-    grid-template-columns: minmax(0,2.05fr) minmax(0,1fr);
+    grid-template-columns: minmax(0, 1fr) var(--pos-carrito-ancho);
     gap: var(--pos-gap);
+    align-items: start;
     min-width: 0;
+    min-height: 0;
 }
 
 .pos-catalogo,
 .pos-carrito {
+    display: flex;
+    flex-direction: column;
     min-width: 0;
     min-height: 0;
+    align-self: stretch;
 }
 
 .pos-catalogo {
     display: flex;
     flex-direction: column;
     gap: var(--pos-gap-controles);
+    min-width: 0;
+    min-height: 0;
 }
 
 .pos-catalogo .context-search,
@@ -740,9 +758,11 @@ select {
 }
 
 .productos-scroll-area {
-    min-width: 0;
+     flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
     min-height: 0;
-    padding: 2px 4px 8px;
+    padding-right: 6px;
 }
 
 .pos-carrito .cart-container {
@@ -751,8 +771,12 @@ select {
 }
 
 .cart-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     font-size: var(--carrito-titulo);
-    font-weight: 600;
+    font-weight: 700;
+    margin: 0;
 }
 
 .cart-heading i {
@@ -760,13 +784,17 @@ select {
 }
 
 .pos-carrito .cart-items {
+    flex: 1;
     min-height: 0;
-    overflow: auto;
-    overscroll-behavior: contain;
+    overflow-y: auto;
+    overflow-x: hidden;
+    margin-bottom: 12px;
 }
 
 .pos-carrito .cart-totals {
     flex-shrink: 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--borde-suave);
 }
 
 .cart-empty {
@@ -781,6 +809,13 @@ select {
 .pos-carrito .cart-totals .btn-lg {
     font-size: 14px;
     padding: 10px;
+}
+
+.pos-carrito .cart-header,
+.pos-carrito .d-flex.justify-content-between.align-items-center.mb-3 {
+    margin-bottom: 10px !important;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--borde-suave);
 }
 
 /* 10 — SKELETON */
@@ -828,6 +863,10 @@ select {
         flex-direction: column;
         overflow: hidden;
         min-height: 0;
+        padding-top: 10px;
+        padding-right: 18px;
+        padding-bottom: 18px;
+        padding-left: 18px;
     }
 
     #area-trabajo[data-module="pos"] .module-heading {
@@ -896,8 +935,12 @@ select {
     }
 
     .pos-carrito .cart-container {
-        min-height: 280px;
-        height: auto;
+        display: flex;
+        flex-direction: column;
+        min-height: calc(100vh - 150px);
+        height: 100%;
+        padding: 14px 14px 16px;
+        border-radius: 14px;
     }
 
     .pos-carrito .cart-items {
