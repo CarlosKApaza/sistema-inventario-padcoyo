@@ -21,7 +21,13 @@
   <div class="menu-categoria">Comercial</div>
   <div class="nav-group-body" id="nav-comercial"><ul><li><a href="?modulo=pos" data-module="pos" data-group="Comercial" data-label="Punto de Venta" data-route="/modulo/pos" title="Punto de Venta" aria-label="Punto de Venta"><i class="bi bi-cart3" aria-hidden="true"></i><span class="nav-label">Punto de Venta</span></a></li>
 <li><a href="?modulo=cotizaciones" data-module="cotizaciones" data-group="Comercial" data-label="Cotizaciones" data-route="/modulo/historial-cotizaciones" title="Cotizaciones" aria-label="Cotizaciones"><i class="bi bi-file-earmark-text" aria-hidden="true"></i><span class="nav-label">Cotizaciones</span></a></li>
-<li><a href="?modulo=ventas" data-module="ventas" data-group="Comercial" data-label="Ventas"  title="Ventas" aria-label="Ventas"><i class="bi bi-receipt" aria-hidden="true"></i><span class="nav-label">Ventas</span></a></li></ul></div>
+<li><a href="?modulo=ventas" data-module="ventas" data-group="Comercial" data-label="Ventas"  title="Ventas" aria-label="Ventas"><i class="bi bi-receipt" aria-hidden="true"></i><span class="nav-label">Ventas</span></a></li>
+<li>
+  <a href="?modulo=clientes" data-module="clientes" data-group="Comercial" data-label="Clientes" title="Clientes" aria-label="Clientes">
+    <i class="bi bi-people" aria-hidden="true"></i>
+    <span class="nav-label">Clientes</span>
+  </a>
+</li></ul></div>
 </section>
 <section class="nav-group" data-nav-group="inventario">
   <button type="button" class="menu-categoria group-toggle" aria-expanded="true" aria-controls="nav-inventario"><span>Inventario</span><i class="bi bi-chevron-down" aria-hidden="true"></i></button>
