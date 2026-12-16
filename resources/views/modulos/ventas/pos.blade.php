@@ -70,6 +70,7 @@
                 <button onclick="vaciarCarrito()" class="btn btn-sm btn-outline-danger border-0"><i class="bi bi-trash"></i> Vaciar</button>
             </div>
 
+            <p id="cart-feedback" class="cart-feedback" role="status" hidden></p>
             <div id="cart-items-container" class="cart-items flex-grow-1 overflow-auto mb-3">
                 <div class="text-center text-muted my-5">
                     <i class="bi bi-bag-x display-4 d-block mb-3 opacity-50"></i>
