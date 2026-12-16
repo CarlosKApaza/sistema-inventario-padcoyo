@@ -95,6 +95,7 @@ function configurarGrupo(grupo,cerrado){
   if(!boton)return;
   grupo.classList.toggle('group-closed',cerrado);
   boton.setAttribute('aria-expanded',String(!cerrado));
+  // CSS anima la altura y la opacidad; inert evita foco en enlaces ocultos.
   const cuerpo=grupo.querySelector('.nav-group-body');
   cuerpo.inert=cerrado&&!document.getElementById('sidebar').classList.contains('colapsado');
   try{localStorage.setItem('padcoyo.group.'+grupo.dataset.navGroup,cerrado?'1':'0');}catch{}

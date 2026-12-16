@@ -1,19 +1,19 @@
-<div class="module-heading"><h1>Punto de venta</h1><p>Consulta productos y prepara cotizaciones.</p></div>
+<div class="module-heading module-heading-icon"><i class="bi bi-cart3" aria-hidden="true"></i><div><h1>Punto de Venta</h1><p>Consulta productos y prepara cotizaciones.</p></div></div>
 <div class="pos-layout">
     <section class="pos-catalogo" aria-label="Catálogo de productos">
         <label for="buscar-pos" class="visually-hidden">Buscar productos en punto de venta</label>
         <div class="context-search"><i class="bi bi-search" aria-hidden="true"></i><input type="search" id="buscar-pos" data-context-search placeholder="Buscar producto por nombre o código..." oninput="filtrarProductos()"></div>
         <div class="filter-bar d-flex justify-content-between align-items-center">
-            <div class="d-flex gap-3">
+            <div class="pos-filtros">
 
-                <select id="filtro-categoria" onchange="filtrarProductos()" class="form-select form-select-sm border-0 bg-light text-muted fw-semibold">
+                <select id="filtro-categoria" aria-label="Filtrar por categoría" onchange="filtrarProductos()" class="form-select form-select-sm">
                     <option value="" selected>Por Categoría</option>
                     @foreach($categorias as $categoria)
                     <option value="{{ $categoria->id }}">{{ $categoria->nombre }}</option>
                     @endforeach
                 </select>
 
-                <select id="filtro-marca" onchange="filtrarProductos()" class="form-select form-select-sm border-0 bg-light text-muted fw-semibold">
+                <select id="filtro-marca" aria-label="Filtrar por marca" onchange="filtrarProductos()" class="form-select form-select-sm">
                     <option value="" selected>Por Marca</option>
                     @foreach($marcas as $marca)
                     <option value="{{ $marca->id }}">{{ $marca->nombre }}</option>
@@ -21,8 +21,8 @@
                 </select>
 
             </div>
-            <div class="d-flex gap-2">
-                <span class="text-muted small me-2 mt-1">Vista:</span>
+            <div class="pos-vistas">
+                <span class="text-muted">Vista:</span>
                 <button class="btn btn-sm btn-dark"><i class="bi bi-grid-fill"></i></button>
                 <button class="btn btn-sm btn-outline-secondary border-0" disabled title="Vista de lista pendiente"><i class="bi bi-list-ul"></i></button>
             </div>
@@ -37,7 +37,7 @@
     <section class="pos-carrito" aria-label="Carrito de venta">
         <div class="cart-container p-3 shadow-sm d-flex flex-column">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h5 class="titulo-playfair fw-bold m-0"><i class="bi bi-receipt me-2"></i> Venta Actual</h5>
+                <h5 class="cart-heading m-0"><i class="bi bi-cart3 me-2" aria-hidden="true"></i> Carrito de Venta</h5>
                 <button onclick="vaciarCarrito()" class="btn btn-sm btn-outline-danger border-0"><i class="bi bi-trash"></i> Vaciar</button>
             </div>
             <hr class="text-muted mt-0">
