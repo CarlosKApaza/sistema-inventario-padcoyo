@@ -25,8 +25,7 @@
 </section>
 <section class="nav-group" data-nav-group="inventario">
   <button type="button" class="menu-categoria group-toggle" aria-expanded="true" aria-controls="nav-inventario"><span>Inventario</span><i class="bi bi-chevron-down" aria-hidden="true"></i></button>
-  <div class="nav-group-body" id="nav-inventario"><ul><li><a href="?modulo=productos" data-module="productos" data-group="Inventario" data-label="Productos"  title="Productos" aria-label="Productos"><i class="bi bi-box-seam" aria-hidden="true"></i><span class="nav-label">Productos</span></a></li>
-<li><a href="?modulo=inventario" data-module="inventario" data-group="Inventario" data-label="Inventario" data-route="/modulo/inventario" title="Inventario" aria-label="Inventario"><i class="bi bi-boxes" aria-hidden="true"></i><span class="nav-label">Inventario</span></a></li>
+  <div class="nav-group-body" id="nav-inventario"><ul><li><a href="?modulo=inventario" data-module="inventario" data-group="Inventario" data-label="Inventario" data-route="/modulo/inventario" title="Inventario" aria-label="Inventario"><i class="bi bi-boxes" aria-hidden="true"></i><span class="nav-label">Inventario</span></a></li>
 <li><a href="?modulo=depositos" data-module="depositos" data-group="Inventario" data-label="Depósitos"  title="Depósitos" aria-label="Depósitos"><i class="bi bi-box" aria-hidden="true"></i><span class="nav-label">Depósitos</span></a></li>
 <li><a href="?modulo=movimientos" data-module="movimientos" data-group="Inventario" data-label="Movimientos"  title="Movimientos" aria-label="Movimientos"><i class="bi bi-shop" aria-hidden="true"></i><span class="nav-label">Movimientos</span></a></li>
 <li><a href="?modulo=transferencias" data-module="transferencias" data-group="Inventario" data-label="Transferencias"  title="Transferencias" aria-label="Transferencias"><i class="bi bi-arrow-left-right" aria-hidden="true"></i><span class="nav-label">Transferencias</span></a></li></ul></div>
