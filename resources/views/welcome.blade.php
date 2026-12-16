@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="/bootstrap.min.css">
 <link rel="stylesheet" href="/bootstrap-icons.css">
 <link rel="stylesheet" href="/estilos.css">
+<link rel="stylesheet" href="/css/pos.css">
 </head>
 <body>
 <div id="dashboard-wrapper">

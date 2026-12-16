@@ -1,0 +1,280 @@
+/* ============================================================
+   PADCOYO — Punto de venta
+   Estilos propios del POS. No modifica el sidebar ni el navbar.
+   Cargado después de estilos.css.
+   ============================================================ */
+
+#area-trabajo[data-module="pos"] {
+    /* Ajustes del espacio y los controles del POS */
+    --pos-padding-superior: 10px;
+    --pos-padding-horizontal: 18px;
+    --pos-padding-inferior: 10px;
+    --pos-ancho-carrito: 390px;
+    --pos-separacion: 16px;
+    --pos-alto-control: 40px;
+    --pos-alto-categoria: 36px;
+    --pos-radio-control: 9px;
+    --pos-fondo-control: #ffffff;
+
+    padding: var(--pos-padding-superior)
+        var(--pos-padding-horizontal)
+        var(--pos-padding-inferior);
+}
+
+/* 01 — Distribución del catálogo y carrito */
+
+#area-trabajo[data-module="pos"] .pos-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--pos-ancho-carrito));
+    align-items: stretch;
+    gap: var(--pos-separacion);
+    min-height: 0;
+}
+
+#area-trabajo[data-module="pos"] .pos-catalogo {
+    gap: 12px;
+}
+
+#area-trabajo[data-module="pos"] .pos-toolbar {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+/* 02 — Buscador contextual y filtros */
+
+.pos-toolbar .context-search {
+    flex: 1;
+    min-width: 0;
+    min-height: var(--pos-alto-control);
+    padding: 5px 12px;
+    background: var(--pos-fondo-control);
+    border: 1px solid var(--borde-suave);
+    border-radius: var(--pos-radio-control);
+    box-shadow: 0 2px 6px rgba(32, 38, 48, 0.04);
+}
+
+.pos-toolbar .context-search input {
+    font-size: var(--buscador-fuente);
+    line-height: 1.5;
+}
+
+.pos-filter-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: var(--pos-alto-control);
+    padding: 0 13px;
+    font-size: 13px;
+    white-space: nowrap;
+    color: var(--grafito);
+    background: var(--pos-fondo-control);
+    border: 1px solid var(--borde-suave);
+    border-radius: var(--pos-radio-control);
+    box-shadow: 0 2px 6px rgba(32, 38, 48, 0.04);
+}
+
+.pos-filter-button:hover,
+.pos-filter-button[aria-expanded="true"],
+.pos-filter-button.has-filter {
+    background: #fce7e3;
+    border-color: var(--coral);
+}
+
+.pos-filter-panel {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    padding: 12px;
+    background: var(--blanco-calido);
+    border: 1px solid var(--borde-suave);
+    border-radius: var(--pos-radio-control);
+    flex-shrink: 0;
+}
+
+.pos-filter-panel[hidden] {
+    display: none;
+}
+
+.pos-filter-field {
+    flex: 1;
+    min-width: 0;
+}
+
+.pos-filter-field label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* 03 — Categorías rápidas: datos reales de Laravel */
+
+.pos-category-bar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    flex-shrink: 0;
+}
+
+.pos-category-track {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-inline: contain;
+    padding: 3px 1px;
+}
+
+.pos-category-track::-webkit-scrollbar {
+    display: none;
+}
+
+.pos-category-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    min-height: var(--pos-alto-categoria);
+    padding: 6px 13px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--grafito);
+    background: var(--pos-fondo-control);
+    border: 1px solid var(--borde-suave);
+    border-radius: var(--pos-radio-control);
+}
+
+.pos-category-chip:hover {
+    border-color: var(--coral);
+    background: #fff5f2;
+}
+
+.pos-category-chip.is-active {
+    background: var(--coral);
+    color: var(--grafito);
+    border-color: var(--coral);
+    font-weight: 600;
+}
+
+.pos-category-arrow {
+    display: grid;
+    place-items: center;
+    flex: 0 0 25px;
+    height: var(--pos-alto-categoria);
+    padding: 0;
+    color: var(--grafito);
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+}
+
+.pos-category-arrow:hover:not(:disabled) {
+    background: #dce1e6;
+}
+
+.pos-category-arrow:disabled {
+    opacity: 0.25;
+    cursor: default;
+}
+
+/* 04 — Carrito: un único separador y espacio útil */
+
+#area-trabajo[data-module="pos"] .cart-header {
+    flex-shrink: 0;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--borde-suave);
+}
+
+#area-trabajo[data-module="pos"] .cart-heading {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: var(--carrito-titulo);
+}
+
+/* 05 — Escritorio: ocupar la altura disponible, sin scroll exterior */
+
+@media (min-width: 992px) and (min-height: 560px) {
+    #dashboard-wrapper:has(#area-trabajo[data-module="pos"]) {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    #area-trabajo[data-module="pos"] {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden;
+        padding: var(--pos-padding-superior)
+            var(--pos-padding-horizontal)
+            var(--pos-padding-inferior);
+    }
+
+    #area-trabajo[data-module="pos"] .pos-layout {
+        flex: 1;
+        grid-template-rows: minmax(0, 1fr);
+    }
+
+    #area-trabajo[data-module="pos"] .pos-carrito {
+        min-height: 0;
+    }
+
+    #area-trabajo[data-module="pos"] .cart-container {
+        flex: 1;
+        min-height: 0;
+        height: auto;
+        overflow: hidden;
+    }
+
+    #area-trabajo[data-module="pos"] .productos-scroll-area {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+    }
+}
+
+@media (max-width: 1199px) and (min-width: 992px) {
+    #area-trabajo[data-module="pos"] {
+        --pos-ancho-carrito: 320px;
+    }
+}
+
+/* 06 — Ventanas pequeñas: preservar acceso a todos los controles */
+
+@media (max-width: 991px), (max-height: 559px) {
+    #area-trabajo[data-module="pos"] .pos-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #area-trabajo[data-module="pos"] .cart-container {
+        height: auto;
+        min-height: 280px;
+    }
+}
+
+@media (max-width: 767px) {
+    #area-trabajo[data-module="pos"] {
+        --pos-padding-horizontal: 10px;
+        --pos-alto-control: 44px;
+        --pos-alto-categoria: 42px;
+    }
+
+    .pos-toolbar .context-search input {
+        font-size: 16px;
+    }
+
+    .pos-filter-button {
+        padding: 0 9px;
+    }
+}

@@ -1,33 +1,62 @@
-<div class="module-heading module-heading-icon"><i class="bi bi-cart3" aria-hidden="true"></i><div><h1>Punto de Venta</h1><p>Consulta productos y prepara cotizaciones.</p></div></div>
 <div class="pos-layout">
     <section class="pos-catalogo" aria-label="Catálogo de productos">
-        <label for="buscar-pos" class="visually-hidden">Buscar productos en punto de venta</label>
-        <div class="context-search"><i class="bi bi-search" aria-hidden="true"></i><input type="search" id="buscar-pos" data-context-search placeholder="Buscar producto por nombre o código..." oninput="filtrarProductos()"></div>
-        <div class="filter-bar d-flex justify-content-between align-items-center">
-            <div class="pos-filtros">
-
-                <select id="filtro-categoria" aria-label="Filtrar por categoría" onchange="filtrarProductos()" class="form-select form-select-sm">
-                    <option value="" selected>Por Categoría</option>
-                    @foreach($categorias as $categoria)
-                    <option value="{{ $categoria->id }}">{{ $categoria->nombre }}</option>
-                    @endforeach
-                </select>
-
-                <select id="filtro-marca" aria-label="Filtrar por marca" onchange="filtrarProductos()" class="form-select form-select-sm">
-                    <option value="" selected>Por Marca</option>
-                    @foreach($marcas as $marca)
-                    <option value="{{ $marca->id }}">{{ $marca->nombre }}</option>
-                    @endforeach
-                </select>
-
+        <div class="pos-toolbar">
+            <label for="buscar-pos" class="visually-hidden">Buscar productos en punto de venta</label>
+            <div class="context-search">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input type="search" id="buscar-pos" data-context-search
+                    placeholder="Buscar por código, nombre, marca o descripción...">
             </div>
-            <div class="pos-vistas">
-                <span class="text-muted">Vista:</span>
-                <button class="btn btn-sm btn-dark"><i class="bi bi-grid-fill"></i></button>
-                <button class="btn btn-sm btn-outline-secondary border-0" disabled title="Vista de lista pendiente"><i class="bi bi-list-ul"></i></button>
-            </div>
+
+            <button type="button" class="pos-filter-button" id="pos-toggle-filtros"
+                aria-expanded="false" aria-controls="pos-panel-filtros">
+                <i class="bi bi-sliders" aria-hidden="true"></i>
+                <span>Filtros</span>
+            </button>
         </div>
 
+        <div class="pos-filter-panel" id="pos-panel-filtros" hidden>
+            <div class="pos-filter-field">
+                <label for="filtro-marca">Marca</label>
+                <select id="filtro-marca" class="form-select form-select-sm">
+                    <option value="">Todas las marcas</option>
+                    @foreach($marcas as $marca)
+                        <option value="{{ $marca->id }}">{{ $marca->nombre }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="pos-limpiar-filtros">
+                Limpiar filtros
+            </button>
+        </div>
+
+        <div class="pos-category-bar" aria-label="Categorías de productos">
+            <button type="button" class="pos-category-arrow" id="pos-categorias-anterior"
+                aria-label="Ver categorías anteriores" disabled>
+                <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            </button>
+
+            <div class="pos-category-track" id="pos-categorias">
+                <button type="button" class="pos-category-chip is-active" data-categoria="" aria-pressed="true">
+                    <i class="bi bi-grid" aria-hidden="true"></i>
+                    Todos
+                </button>
+                @foreach($categorias as $categoria)
+                    <button type="button" class="pos-category-chip" data-categoria="{{ $categoria->id }}" aria-pressed="false">
+                        {{ $categoria->nombre }}
+                    </button>
+                @endforeach
+            </div>
+
+            <button type="button" class="pos-category-arrow" id="pos-categorias-siguiente"
+                aria-label="Ver más categorías" disabled>
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+
+            <input type="hidden" id="filtro-categoria" value="">
+        </div>
+
+        <div class="visually-hidden" id="pos-resultados" role="status" aria-live="polite"></div>
         <div class="productos-scroll-area">
             <div class="row g-3" id="contenedor-productos">
             </div>
@@ -36,11 +65,10 @@
 
     <section class="pos-carrito" aria-label="Carrito de venta">
         <div class="cart-container p-3 shadow-sm d-flex flex-column">
-            <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="cart-header d-flex justify-content-between align-items-center">
                 <h5 class="cart-heading m-0"><i class="bi bi-cart3 me-2" aria-hidden="true"></i> Carrito de Venta</h5>
                 <button onclick="vaciarCarrito()" class="btn btn-sm btn-outline-danger border-0"><i class="bi bi-trash"></i> Vaciar</button>
             </div>
-            <hr class="text-muted mt-0">
 
             <div id="cart-items-container" class="cart-items flex-grow-1 overflow-auto mb-3">
                 <div class="text-center text-muted my-5">

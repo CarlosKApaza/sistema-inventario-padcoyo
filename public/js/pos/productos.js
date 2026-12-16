@@ -1,7 +1,124 @@
+// Controles contextuales del POS. Se inicializan al cargar su vista.
+function inicializarControlesPOS() {
+    const area = document.querySelector('.pos-catalogo');
+
+    if (!area || area.dataset.controlesListos) {
+        return;
+    }
+
+    area.dataset.controlesListos = 'true';
+
+    const buscador = document.getElementById('buscar-pos');
+    const categoria = document.getElementById('filtro-categoria');
+    const marca = document.getElementById('filtro-marca');
+    const track = document.getElementById('pos-categorias');
+    const anterior = document.getElementById('pos-categorias-anterior');
+    const siguiente = document.getElementById('pos-categorias-siguiente');
+    const botonFiltros = document.getElementById('pos-toggle-filtros');
+    const panelFiltros = document.getElementById('pos-panel-filtros');
+    let esperaBusqueda;
+
+    function aplicarFiltros() {
+        clearTimeout(esperaBusqueda);
+
+        const lista = area.querySelector('.productos-scroll-area');
+        lista.scrollTop = 0;
+
+        filtrarProductos();
+
+        botonFiltros.classList.toggle('has-filter', marca.value !== '');
+    }
+
+    function seleccionarCategoria(valor) {
+        categoria.value = valor;
+
+        track.querySelectorAll('[data-categoria]').forEach(boton => {
+            const seleccionado = boton.dataset.categoria === valor;
+            boton.classList.toggle('is-active', seleccionado);
+            boton.setAttribute('aria-pressed', String(seleccionado));
+        });
+
+        aplicarFiltros();
+    }
+
+    function actualizarFlechas() {
+        anterior.disabled = track.scrollLeft <= 1;
+        siguiente.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
+    }
+
+    function desplazarCategorias(direccion) {
+        const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        track.scrollBy({
+            left: direccion * Math.max(100, track.clientWidth * 0.65),
+            behavior: reducido ? 'auto' : 'smooth'
+        });
+    }
+
+    buscador.addEventListener('input', () => {
+        clearTimeout(esperaBusqueda);
+        esperaBusqueda = setTimeout(() => {
+            if (area.isConnected) {
+                aplicarFiltros();
+            }
+        }, 180);
+    });
+
+    buscador.addEventListener('keydown', event => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            aplicarFiltros();
+        }
+    });
+
+    track.addEventListener('click', event => {
+        const boton = event.target.closest('[data-categoria]');
+
+        if (boton) {
+            seleccionarCategoria(boton.dataset.categoria);
+        }
+    });
+
+    track.addEventListener('scroll', actualizarFlechas, { passive: true });
+    anterior.addEventListener('click', () => desplazarCategorias(-1));
+    siguiente.addEventListener('click', () => desplazarCategorias(1));
+
+    botonFiltros.addEventListener('click', () => {
+        panelFiltros.hidden = !panelFiltros.hidden;
+        botonFiltros.setAttribute('aria-expanded', String(!panelFiltros.hidden));
+    });
+
+    marca.addEventListener('change', aplicarFiltros);
+
+    document.getElementById('pos-limpiar-filtros').addEventListener('click', () => {
+        buscador.value = '';
+        marca.value = '';
+        seleccionarCategoria('');
+    });
+
+    requestAnimationFrame(actualizarFlechas);
+
+    if (typeof ResizeObserver !== 'undefined') {
+        const observador = new ResizeObserver(actualizarFlechas);
+        observador.observe(track);
+
+        // Desconectar al salir del módulo para evitar observadores acumulados.
+        const salida = new MutationObserver(() => {
+            if (!area.isConnected) {
+                observador.disconnect();
+                salida.disconnect();
+                clearTimeout(esperaBusqueda);
+            }
+        });
+        salida.observe(document.getElementById('area-trabajo'), { childList: true });
+    }
+}
+
 
 function cargarProductos() {
     const contenedor = document.getElementById('contenedor-productos');
-    if (!contenedor) return; // Si no estamos en la pantalla de ventas, no hace nada
+    if (!contenedor) return;
+
+    inicializarControlesPOS();
 
     // 1. ¿Ya tenemos los datos guardados en memoria RAM? ¡Píntalos de golpe!
     if (datosProductosGlobal) {
@@ -28,7 +145,7 @@ function cargarProductos() {
 function renderizarTarjetasProductos(productos, contenedor) {
     contenedor.innerHTML = '';
     if (!productos.length) { contenedor.innerHTML = '<p class="text-muted p-3">No encontramos productos.</p>'; return; }
-    productos.forEach(p => {
+    const tarjetas = productos.map(p => {
         let imgUrl = p.imagen ? `/storage/${p.imagen}` : '/img/sin-foto.png';
 
         // Limpiamos las comillas solo para el texto oculto de la imagen (por ultra seguridad)
@@ -49,8 +166,10 @@ function renderizarTarjetasProductos(productos, contenedor) {
             </div>
         </div>
     </div>`;
-        contenedor.innerHTML += tarjetaHTML;
+        return tarjetaHTML;
     });
+
+    contenedor.innerHTML = tarjetas.join('');
 }
 
 
@@ -116,8 +235,15 @@ function filtrarProductos() {
     const productosFiltrados = datosProductosGlobal.filter(p => {
 
         // Condición A: ¿El nombre o el código coinciden con lo escrito?
-        const coincideTexto = normalizarConsulta(p.nombre).includes(textoBusqueda) ||
-            normalizarConsulta(p.codigo).includes(textoBusqueda);
+        const campos = [
+            p.nombre,
+            p.codigo,
+            p.marca?.nombre,
+            p.descripcion
+        ];
+
+        const textoProducto = normalizarConsulta(campos.filter(Boolean).join(' '));
+        const coincideTexto = textoBusqueda.split(/\s+/).every(palabra => textoProducto.includes(palabra));
 
         // Condición B: ¿Está en la categoría seleccionada? (Si está vacío, pasan todos)
         const coincideCategoria = categoriaSeleccionada === "" ||
@@ -133,4 +259,9 @@ function filtrarProductos() {
 
     // 3. Redibujamos las tarjetas en la pantalla usando la misma función que ya tenías
     renderizarTarjetasProductos(productosFiltrados, contenedor);
+
+    const estado = document.getElementById('pos-resultados');
+    if (estado) {
+        estado.textContent = productosFiltrados.length + ' productos encontrados';
+    }
 }
