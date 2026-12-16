@@ -10,3 +10,7 @@ Base: 15ca85f0e337774815eb74ec8f2631efecc59796. Rama independiente. Sin migracio
 ## Verificación local pendiente
 
 Abrir en entorno de desarrollo con BD existente de pruebas, no producción. Probar flecha, recarga, atrás/adelante, cambio rápido entre POS/inventario/cotizaciones; buscar consultas distintas y comprobar que el carrito se conserva. Probar modal de producto/cotización, errores de conexión, tamaños 360/768/1440 y que no hay cobro simulado. Revisar consola. La auditoría local de Codex no está en esta rama remota; integrar revisando diferencias, no sobrescribiendo archivos locales.
+
+## Ajuste 1.1 — referencia visual aprobada
+
+Menú compacto con cinco grupos según la captura de Depósitos; Inventario y Administración plegables. Inicio accesible por logo y breadcrumb. Clientes y Marcas y categorías dejan de aparecer como enlaces independientes, sin eliminación de datos ni funcionalidades futuras. Sin puntos de pendiente ni scrollbar visible; desplazamiento de emergencia si la altura no permite mostrar todos los elementos. POS escritorio: encabezado, buscador, filtros y resumen del carrito fijos; catálogo con scroll propio y lista interna del carrito solo si desborda. Móvil y ventanas muy pequeñas conservan scroll natural. Validar en navegador antes de dar por terminado.

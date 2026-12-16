@@ -48,10 +48,11 @@ function renderizarCarrito() {
     const contenedorItems = document.getElementById('cart-items-container');
     const totalTexto = document.getElementById('cart-total-text');
 
+    if (!contenedorItems || !totalTexto) return;
     // 1. Si el carrito está vacío, mostramos el diseño centrado con Flexbox
     if (carrito.length === 0) {
         contenedorItems.innerHTML = `
-            <div class="d-flex flex-column align-items-center justify-content-center text-muted" style="min-height: 400px;">
+            <div class="cart-empty d-flex flex-column align-items-center justify-content-center text-muted">
                 <i class="bi bi-bag-x display-4 mb-3 opacity-50"></i>
                 <span class="small fw-semibold">El carrito está vacío.</span>
             </div>`;
@@ -98,7 +99,9 @@ function renderizarCarrito() {
     });
 
     // 3. Inyectamos el HTML final y actualizamos el total grande
+    const desplazamiento = contenedorItems.scrollTop;
     contenedorItems.innerHTML = html;
+    contenedorItems.scrollTop = desplazamiento;
     totalTexto.innerText = `Bs. ${totalGeneral.toFixed(2)}`;
 }
 

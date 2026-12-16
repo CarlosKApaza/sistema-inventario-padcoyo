@@ -1,9 +1,9 @@
 <div class="module-heading"><h1>Punto de venta</h1><p>Consulta productos y prepara cotizaciones.</p></div>
-<div class="row g-3">
-    <div class="col-lg-8">
+<div class="pos-layout">
+    <section class="pos-catalogo" aria-label="Catálogo de productos">
         <label for="buscar-pos" class="visually-hidden">Buscar productos en punto de venta</label>
         <div class="context-search"><i class="bi bi-search" aria-hidden="true"></i><input type="search" id="buscar-pos" data-context-search placeholder="Buscar producto por nombre o código..." oninput="filtrarProductos()"></div>
-        <div class="filter-bar d-flex justify-content-between align-items-center mb-4">
+        <div class="filter-bar d-flex justify-content-between align-items-center">
             <div class="d-flex gap-3">
 
                 <select id="filtro-categoria" onchange="filtrarProductos()" class="form-select form-select-sm border-0 bg-light text-muted fw-semibold">
@@ -32,10 +32,10 @@
             <div class="row g-3" id="contenedor-productos">
             </div>
         </div>
-    </div>
+    </section>
 
-    <div class="col-lg-4">
-        <div class="cart-container p-4 shadow-sm d-flex flex-column h-100">
+    <section class="pos-carrito" aria-label="Carrito de venta">
+        <div class="cart-container p-3 shadow-sm d-flex flex-column">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h5 class="titulo-playfair fw-bold m-0"><i class="bi bi-receipt me-2"></i> Venta Actual</h5>
                 <button onclick="vaciarCarrito()" class="btn btn-sm btn-outline-danger border-0"><i class="bi bi-trash"></i> Vaciar</button>
@@ -69,7 +69,7 @@
                 </div>
             </div>
         </div>
-    </div>
+    </section>
 </div>
 
 <!-- Modal Detalle del Producto Modificado -->

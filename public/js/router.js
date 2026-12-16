@@ -18,6 +18,9 @@ function marcarModulo(enlace) {
   document.getElementById('breadcrumb-separator').hidden = !enlace.dataset.group;
   document.getElementById('breadcrumb-current').textContent = enlace.dataset.label;
   document.title = enlace.dataset.label + ' | PADCOYO';
+  document.getElementById('area-trabajo').dataset.module = enlace.dataset.module;
+  const group = enlace.closest('.nav-group');
+  if(group?.classList.contains('group-closed')) configurarGrupo(group,false);
 }
 function mostrarSkeleton(area) {
   area.innerHTML = '<div class="module-panel module-skeleton" role="status"><span class="visually-hidden">Cargando módulo…</span><div class="skeleton-block" style="width:35%;height:26px"></div>' +
@@ -86,11 +89,27 @@ function filtrarCotizacionesContexto(){
   const estado=document.getElementById('cotizaciones-sin-resultados');if(estado)estado.hidden=visibles>0||!q;
 }
 function normalizarConsulta(valor){return String(valor??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
+// Grupos plegables: se conserva la elección en este navegador.
+function configurarGrupo(grupo,cerrado){
+  const boton=grupo.querySelector('.group-toggle');
+  if(!boton)return;
+  grupo.classList.toggle('group-closed',cerrado);
+  boton.setAttribute('aria-expanded',String(!cerrado));
+  const cuerpo=grupo.querySelector('.nav-group-body');
+  cuerpo.inert=cerrado&&!document.getElementById('sidebar').classList.contains('colapsado');
+  try{localStorage.setItem('padcoyo.group.'+grupo.dataset.navGroup,cerrado?'1':'0');}catch{}
+}
 document.addEventListener('DOMContentLoaded',()=>{
   const sidebar=document.getElementById('sidebar'),toggle=document.getElementById('btn-toggle-menu');
-  function ajustar(colapsado){sidebar.classList.toggle('colapsado',colapsado);toggle.setAttribute('aria-expanded',String(!colapsado));toggle.setAttribute('aria-label',colapsado?'Expandir menú':'Contraer menú');toggle.firstElementChild.className='bi bi-chevron-'+(colapsado?'right':'left');}
+  function ajustar(colapsado){sidebar.classList.toggle('colapsado',colapsado);toggle.setAttribute('aria-expanded',String(!colapsado));toggle.setAttribute('aria-label',colapsado?'Expandir menú':'Contraer menú');document.querySelectorAll('.nav-group-body').forEach(cuerpo=>{cuerpo.inert=!colapsado&&cuerpo.parentElement.classList.contains('group-closed');});}
   let guardado=null;try{guardado=localStorage.getItem('padcoyo.sidebar');}catch{}
   ajustar(guardado===null?matchMedia('(max-width:767px)').matches:guardado==='1');
+  document.querySelectorAll('.group-toggle').forEach(boton=>{
+    const grupo=boton.closest('.nav-group');
+    let cerrado=false;try{cerrado=localStorage.getItem('padcoyo.group.'+grupo.dataset.navGroup)==='1';}catch{}
+    configurarGrupo(grupo,cerrado);
+    boton.addEventListener('click',()=>configurarGrupo(grupo,!grupo.classList.contains('group-closed')));
+  });
   toggle.addEventListener('click',()=>{const nuevo=!sidebar.classList.contains('colapsado');ajustar(nuevo);try{localStorage.setItem('padcoyo.sidebar',nuevo?'1':'0');}catch{}});
   document.addEventListener('click',e=>{
     const a=e.target.closest('a[href^="?modulo="]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return;
