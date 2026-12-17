@@ -325,12 +325,41 @@
     border-radius: var(--tarjeta-radio);
     overflow: hidden;
     box-shadow: 0 3px 10px rgba(32, 38, 48, .05);
-    transition: border-color 150ms ease, box-shadow 150ms ease;
+    transition:
+        background-color 200ms ease,
+        border-color 200ms ease,
+        box-shadow 200ms ease;
 }
 
-#area-trabajo[data-module="pos"] .producto-card:hover {
-    border-color: #b9c3cf;
-    box-shadow: 0 5px 14px rgba(32, 38, 48, .10);
+/* Hover grafito: no modifica el tamaño ni los estados de stock. */
+#area-trabajo[data-module="pos"] .producto-card:is(:hover, :has(:focus-visible)) {
+    background-color: var(--grafito);
+    border-color: var(--coral);
+    box-shadow: 0 4px 12px rgba(232, 111, 97, 0.25);
+}
+
+.producto-card:is(:hover, :has(:focus-visible)) .producto-nombre {
+    color: var(--blanco-calido);
+}
+
+.producto-card:is(:hover, :has(:focus-visible)) .producto-codigo {
+    color: #C4CCD6;
+}
+
+.producto-card:is(:hover, :has(:focus-visible)) .producto-precio {
+    color: #FF9B8F;
+}
+
+.producto-card:is(:hover, :has(:focus-visible)) .producto-stock:not(.stock-bajo):not(.sin-stock):not(.stock-desconocido) {
+    background-color: #26775E;
+    color: #FFFFFF;
+}
+
+.producto-card .producto-nombre,
+.producto-card .producto-codigo,
+.producto-card .producto-precio,
+.producto-card .producto-stock {
+    transition: color 200ms ease, background-color 200ms ease;
 }
 
 .producto-media {
@@ -338,16 +367,28 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    position: relative;
     width: 100%;
     height: var(--tarjeta-imagen-alto);
     padding: var(--tarjeta-imagen-padding);
     border: 0;
-    background: #fff;
+    background: transparent;
     overflow: hidden;
     cursor: pointer;
 }
 
+/* Superficie blanca inset: conserva la altura y el encuadre originales. */
+.producto-media::before {
+    content: "";
+    position: absolute;
+    inset: 4px 4px 0;
+    border-radius: 10px;
+    background: #fff;
+    pointer-events: none;
+}
+
 .producto-media img {
+    position: relative;
     display: block;
     width: 100%;
     height: 100%;
@@ -542,6 +583,10 @@
 
 @media (prefers-reduced-motion: reduce) {
     .producto-card,
+    .producto-card .producto-nombre,
+    .producto-card .producto-codigo,
+    .producto-card .producto-precio,
+    .producto-card .producto-stock,
     .producto-agregar {
         transition: none !important;
     }
