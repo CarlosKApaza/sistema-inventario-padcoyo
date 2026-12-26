@@ -333,7 +333,7 @@
 
 /* Hover grafito: no modifica el tamaño ni los estados de stock. */
 #area-trabajo[data-module="pos"] .producto-card:is(:hover, :has(:focus-visible)) {
-    background-color: var(--grafito);
+    background-color: #202630;
     border-color: var(--coral);
     box-shadow: 0 4px 12px rgba(232, 111, 97, 0.25);
 }

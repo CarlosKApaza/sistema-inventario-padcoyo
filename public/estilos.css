@@ -45,9 +45,9 @@
     --menu-gap-titulo-compacto: 4px;
 
     /* 03 — ANIMACIONES */
-    --duracion-sidebar: 1020ms;
-    --duracion-grupo: 580ms;
-    --duracion-texto: 400ms;
+    --duracion-sidebar: 240ms;
+    --duracion-grupo: 230ms;
+    --duracion-texto: 100ms;
     --curva-menu: cubic-bezier(.22,.61,.36,1);
 
 

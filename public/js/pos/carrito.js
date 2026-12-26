@@ -140,7 +140,7 @@ function eliminarDelCarrito(id) {
 
 // Función para el botón de Vaciar Venta
 function vaciarCarrito() {
-    if (carrito.length > 0 && confirm("¿Estás seguro de vaciar la venta actual?")) {
+    if (carrito.length > 0) {
         carrito = [];
         mostrarMensajeCarrito();
         renderizarCarrito();
