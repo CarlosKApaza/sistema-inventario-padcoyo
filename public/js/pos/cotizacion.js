@@ -1,4 +1,8 @@
 function abrirModalCotizar() {
+    if (descuentoCarritoActivo()) {
+        mostrarMensajeCarrito('Quita el descuento de venta antes de cotizar. La cotización aún no admite descuentos.');
+        return;
+    }
     // 1. Validamos si el carrito está vacío primero
     if (!carrito || carrito.length === 0) {
         alert("⚠️ El carrito está vacío. Agrega algunos productos antes de cotizar.");
@@ -16,6 +20,10 @@ function abrirModalCotizar() {
 
 // funcion para generar la cotizacion Y GUARDARLA EN LA BD
 function procesarGenerarCotizacion() {
+    if (descuentoCarritoActivo()) {
+        mostrarMensajeCarrito('La cotización aún no admite descuentos. Quita el descuento antes de continuar.');
+        return;
+    }
     const nombreCliente = document.getElementById('cotizar-cliente-nombre').value.trim() || "Cliente Particular";
     const contactoCliente = document.getElementById('cotizar-cliente-contacto').value.trim() || "No registrado";
 

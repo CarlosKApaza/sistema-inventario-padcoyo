@@ -64,41 +64,94 @@
     </section>
 
     <section class="pos-carrito" aria-label="Carrito de venta">
-        <div class="cart-container p-3 shadow-sm d-flex flex-column">
+        <div class="cart-container shadow-sm d-flex flex-column">
             <div class="cart-header d-flex justify-content-between align-items-center">
                 <div class="cart-title-group">
-                    <h5 class="cart-heading m-0"><i class="bi bi-cart3 me-2" aria-hidden="true"></i> Carrito de Venta</h5>
-                    <span id="cart-count" class="cart-count" aria-live="polite" hidden></span>
+                    <h5 class="cart-heading m-0">
+                        <i class="bi bi-cart3" aria-hidden="true"></i>
+                        Carrito de Venta <span id="cart-count" class="cart-count" aria-live="polite">(0)</span>
+                    </h5>
                 </div>
-                <button type="button" id="cart-clear" onclick="vaciarCarrito()" class="btn btn-sm btn-outline-danger border-0" disabled><i class="bi bi-trash" aria-hidden="true"></i> Vaciar</button>
+                <button type="button" id="cart-clear" onclick="vaciarCarrito()" class="cart-clear" disabled>
+                    <i class="bi bi-trash" aria-hidden="true"></i> Vaciar
+                </button>
             </div>
 
             <p id="cart-feedback" class="cart-feedback" role="status" hidden></p>
-            <div id="cart-items-container" class="cart-items flex-grow-1 overflow-auto mb-3">
+            <div id="cart-items-container" class="cart-items flex-grow-1 overflow-auto">
                 <div class="cart-empty d-flex flex-column align-items-center justify-content-center text-muted">
                     <i class="bi bi-bag-x display-4 mb-3 opacity-50" aria-hidden="true"></i>
                     <span class="small fw-semibold">El carrito está vacío.</span>
                 </div>
             </div>
 
-            <div class="cart-totals mt-auto pt-3 border-top">
-                <div class="d-flex justify-content-between mb-4">
-                    <span class="fs-5 text-muted fw-semibold">Total Neto:</span>
-                    <span id="cart-total-text" aria-live="polite" class="fs-4 fw-bold text-dark">Bs. 0.00</span>
-                </div>
-                <div class="d-grid gap-2">
-                    <button type="button" class="btn btn-dark btn-lg fw-bold" disabled title="Cobro pendiente de implementación"><i class="bi bi-cash me-2"></i> Cobrar Efectivo</button>
-                    <div class="row g-2">
-                        <div class="col-6">
-                            <button type="button" class="btn btn-outline-dark w-100" disabled title="QR pendiente de implementación"><i class="bi bi-qr-code me-1"></i> QR</button>
-                        </div>
-                        <div class="col-6">
-                            <button type="button" id="cart-quote" class="btn btn-outline-secondary w-100" onclick="abrirModalCotizar()" disabled>
-                                <i class="bi bi-file-pdf me-1"></i> Cotizar
-                            </button>
-                        </div>
+            <div class="cart-totals mt-auto">
+                <div class="cart-client">
+                    <i class="bi bi-person" aria-hidden="true"></i>
+                    <div>
+                        <label for="cart-client-select">Cliente</label>
+                        <select id="cart-client-select" disabled title="Registro y selección de clientes pendientes">
+                            <option>Cliente de mostrador</option>
+                        </select>
                     </div>
+                    <button type="button" disabled title="Módulo de clientes pendiente" aria-label="Registrar cliente (pendiente)">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    </button>
                 </div>
+
+                <details id="cart-discount" class="cart-discount" ontoggle="recordarPanelDescuento(this.open)">
+                    <summary>
+                        <i class="bi bi-tag" aria-hidden="true"></i>
+                        <span>Descuento</span>
+                        <span id="cart-discount-value" class="cart-discount-value" hidden></span>
+                        <i class="bi bi-chevron-down cart-discount-chevron" aria-hidden="true"></i>
+                    </summary>
+                    <div class="cart-discount-controls">
+                        <div class="cart-discount-types" role="group" aria-label="Tipo de descuento">
+                            <button type="button" id="cart-discount-percent" aria-label="Porcentaje" aria-pressed="true" onclick="cambiarTipoDescuento('porcentaje')">%</button>
+                            <button type="button" id="cart-discount-fixed" aria-label="Bolivianos" aria-pressed="false" onclick="cambiarTipoDescuento('fijo')">Bs</button>
+                        </div>
+                        <label class="cart-discount-input">
+                            <span class="visually-hidden">Valor del descuento</span>
+                            <input type="number" id="cart-discount-input" min="0" max="100" step="0.01" inputmode="decimal" value="0" oninput="editarDescuento(this.value)" onchange="actualizarResumenCarrito()">
+                            <span id="cart-discount-unit">%</span>
+                        </label>
+                        <button type="button" class="cart-discount-reset" onclick="quitarDescuento()">Quitar</button>
+                    </div>
+                    <p class="cart-discount-note">Descuento de venta en borrador; aún no se guarda en cotizaciones.</p>
+                </details>
+
+                <div id="cart-breakdown" class="cart-breakdown" hidden>
+                    <div><span>Subtotal</span><strong id="cart-subtotal-text">Bs. 0.00</strong></div>
+                    <div><span id="cart-discount-label">Descuento</span><strong id="cart-discount-text" class="cart-discount-amount">− Bs. 0.00</strong></div>
+                </div>
+
+                <div class="cart-total-line">
+                    <span>Total a Cobrar</span>
+                    <strong id="cart-total-text" aria-live="polite">Bs. 0.00</strong>
+                </div>
+
+                <div class="cart-actions" role="group" aria-label="Método de pago y cotización">
+                    <button type="button" class="cart-action" data-cart-payment="efectivo" aria-pressed="true" onclick="seleccionarPagoCarrito('efectivo')" disabled>
+                        <i class="bi bi-cash" aria-hidden="true"></i> Efectivo
+                    </button>
+                    <button type="button" class="cart-action" data-cart-payment="transferencia" aria-pressed="false" onclick="seleccionarPagoCarrito('transferencia')" disabled title="Transferencia bancaria manual (auxiliar)">
+                        <i class="bi bi-arrow-left-right" aria-hidden="true"></i> Transferencia
+                    </button>
+                    <button type="button" class="cart-action" data-cart-payment="qr" aria-pressed="false" onclick="seleccionarPagoCarrito('qr')" disabled>
+                        <i class="bi bi-qr-code" aria-hidden="true"></i> QR
+                    </button>
+                    <button type="button" id="cart-quote" class="cart-action" onclick="abrirModalCotizar()" disabled>
+                        <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Cotizar
+                    </button>
+                </div>
+
+                <button type="button" id="cart-checkout" class="cart-checkout" disabled title="Registro de ventas y cobro pendientes">
+                    <i class="bi bi-cash-register" aria-hidden="true"></i>
+                    <span id="cart-checkout-label">Cobrar Venta (Bs. 0.00)</span>
+                </button>
+                <p id="cart-quote-note" class="cart-payment-note" hidden>Para cotizar, quita el descuento: la cotización actual aún no lo admite.</p>
+                <p class="cart-payment-note">Cobro pendiente de implementación. Selección de pago solo para el borrador.</p>
             </div>
         </div>
     </section>

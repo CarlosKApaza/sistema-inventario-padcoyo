@@ -148,6 +148,124 @@ function actualizarFilaCarrito(fila, item) {
     eliminar.title = 'Eliminar producto';
 }
 
+// 04 — Resumen comercial del borrador. Ningún cobro se registra aquí.
+const resumenCarritoPOS = {
+    tipo: 'porcentaje',
+    valor: 0,
+    abierto: false,
+    pago: 'efectivo'
+};
+
+function calcularResumenCarrito(items, tipo, valor) {
+    // Los importes monetarios se calculan en centavos.
+    const subtotal = items.reduce((total, item) => total + Math.round(item.precio * 100) * item.cantidad, 0);
+    const numero = Number(valor);
+    const limite = tipo === 'porcentaje' ? 100 : subtotal / 100;
+    const normalizado = Number.isFinite(numero) ? Math.round(Math.min(limite, Math.max(0, numero)) * 100) / 100 : 0;
+    const descuento = tipo === 'porcentaje'
+        ? Math.round(subtotal * Math.round(normalizado * 100) / 10000)
+        : Math.round(normalizado * 100);
+    return { subtotal, descuento, total: subtotal - descuento, valor: normalizado, limite };
+}
+
+function descuentoCarritoActivo() {
+    return calcularResumenCarrito(carrito, resumenCarritoPOS.tipo, resumenCarritoPOS.valor).descuento > 0;
+}
+
+function recordarPanelDescuento(abierto) {
+    resumenCarritoPOS.abierto = abierto && carrito.length > 0;
+}
+
+function cambiarTipoDescuento(tipo) {
+    if (!['porcentaje', 'fijo'].includes(tipo) || !carrito.length) return;
+    if (resumenCarritoPOS.tipo !== tipo) {
+        resumenCarritoPOS.tipo = tipo;
+        // Evita convertir implícitamente un porcentaje en bolivianos.
+        resumenCarritoPOS.valor = 0;
+    }
+    actualizarResumenCarrito();
+}
+
+function editarDescuento(valor) {
+    resumenCarritoPOS.valor = valor;
+    actualizarResumenCarrito(false);
+}
+
+function quitarDescuento() {
+    resumenCarritoPOS.valor = 0;
+    resumenCarritoPOS.abierto = false;
+    actualizarResumenCarrito();
+}
+
+function seleccionarPagoCarrito(pago) {
+    if (!carrito.length || !['efectivo', 'transferencia', 'qr'].includes(pago)) return;
+    resumenCarritoPOS.pago = pago;
+    actualizarResumenCarrito();
+}
+
+function actualizarResumenCarrito(sincronizarEntrada = true) {
+    const elemento = id => document.getElementById(id);
+    const totalTexto = elemento('cart-total-text');
+    if (!totalTexto) return;
+
+    const vacio = carrito.length === 0;
+    if (vacio) {
+        Object.assign(resumenCarritoPOS, { tipo: 'porcentaje', valor: 0, abierto: false, pago: 'efectivo' });
+    }
+
+    const resumen = calcularResumenCarrito(carrito, resumenCarritoPOS.tipo, resumenCarritoPOS.valor);
+    resumenCarritoPOS.valor = resumen.valor;
+    const activo = resumen.descuento > 0;
+    const moneda = centavos => 'Bs. ' + formatearMoneda(centavos / 100);
+    const actualizarTexto = (id, texto) => {
+        const nodo = elemento(id);
+        if (nodo) nodo.textContent = texto;
+    };
+
+    actualizarTexto('cart-total-text', moneda(resumen.total));
+    actualizarTexto('cart-subtotal-text', moneda(resumen.subtotal));
+    actualizarTexto('cart-discount-text', '− ' + moneda(resumen.descuento));
+    actualizarTexto('cart-discount-value', '− ' + moneda(resumen.descuento));
+    actualizarTexto('cart-discount-label', resumenCarritoPOS.tipo === 'porcentaje'
+        ? 'Descuento (' + resumen.valor.toFixed(2) + '%)' : 'Descuento');
+    actualizarTexto('cart-checkout-label', 'Cobrar Venta (' + moneda(resumen.total) + ')');
+
+    for (const id of ['cart-breakdown', 'cart-discount-value', 'cart-quote-note']) {
+        const nodo = elemento(id);
+        if (nodo) nodo.hidden = !activo;
+    }
+
+    const panel = elemento('cart-discount');
+    if (panel && panel.open !== resumenCarritoPOS.abierto) panel.open = resumenCarritoPOS.abierto;
+
+    const entrada = elemento('cart-discount-input');
+    if (entrada) {
+        entrada.max = resumen.limite;
+        entrada.disabled = vacio;
+        if (sincronizarEntrada || vacio) entrada.value = resumen.valor;
+    }
+
+    actualizarTexto('cart-discount-unit', resumenCarritoPOS.tipo === 'porcentaje' ? '%' : 'Bs');
+    for (const [id, tipo] of [['cart-discount-percent', 'porcentaje'], ['cart-discount-fixed', 'fijo']]) {
+        const boton = elemento(id);
+        if (boton) {
+            boton.disabled = vacio;
+            boton.setAttribute('aria-pressed', String(resumenCarritoPOS.tipo === tipo));
+        }
+    }
+
+    document.querySelectorAll('[data-cart-payment]').forEach(boton => {
+        boton.disabled = vacio;
+        boton.setAttribute('aria-pressed', String(boton.dataset.cartPayment === resumenCarritoPOS.pago));
+    });
+
+    const cotizar = elemento('cart-quote');
+    if (cotizar) {
+        cotizar.disabled = vacio || activo;
+        cotizar.title = activo ? 'Quita el descuento para cotizar' : 'Generar cotización';
+    }
+}
+
 // 03 — Actualizar filas existentes, sin reconstruir los controles al editar.
 function renderizarCarrito() {
     const contenedor = document.getElementById('cart-items-container');
@@ -157,20 +275,13 @@ function renderizarCarrito() {
     sincronizarTarjetasPOS();
 
     const vaciar = document.getElementById('cart-clear');
-    const cotizar = document.getElementById('cart-quote');
     const contador = document.getElementById('cart-count');
     const vacio = carrito.length === 0;
 
     if (vaciar) vaciar.disabled = vacio;
-    if (cotizar) cotizar.disabled = vacio;
-    if (contador) {
-        contador.textContent = carrito.length + (carrito.length === 1 ? ' producto' : ' productos');
-        contador.hidden = vacio;
-    }
+    if (contador) contador.textContent = '(' + carrito.length + ')';
 
-    totalTexto.textContent = 'Bs. ' + formatearMoneda(
-        carrito.reduce((total, item) => total + item.precio * item.cantidad, 0)
-    );
+    actualizarResumenCarrito();
 
     if (vacio) {
         if (!contenedor.querySelector('.cart-empty')) {

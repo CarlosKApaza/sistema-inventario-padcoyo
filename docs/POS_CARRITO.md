@@ -18,3 +18,11 @@ Fecha: 26/12/2026. Rama: modernizacion/padcoyo-fase-1. Base: a09d107.
 5. Desplazamiento con muchos productos; menú expandido/contraído y anchos 360, 1024 y 1440.
 6. Abrir cotización y verificar que conserva los mismos productos, cantidades y precios (usar BD de prueba para guardado).
 7. Revisar consola y navegación entre módulos.
+
+## Iteración visual aprobada como referencia — 26/12/2026
+
+- Encabezados de navegación y carrito comparten el degradado existente del menú (#202630 / #19212C). Sin banner de Punto de Venta. No se simula depósito ni usuario autenticado.
+- Carrito compacto con contador inline, cliente de mostrador visible (selector y alta deshabilitados hasta implementar clientes), descuento opcional plegable en % o Bs, subtotal y descuento solo con importe positivo, total destacado y botón Cobrar Venta.
+- Efectivo, Transferencia manual (auxiliar) y QR son selecciones del borrador; Cotizar es una acción independiente, no un pago. No se ofrecen tarjetas. Cobrar permanece deshabilitado.
+- Descuento calculado en centavos en frontend; se limita a 0–100% o al subtotal y se restablece al vaciar. Cambiar modalidad reinicia el importe. No persiste ni autoriza descuento comercial. Cotizar mantiene el flujo existente sin descuento; si hay descuento positivo se bloquea explícitamente hasta quitarlo para evitar divergencia de totales. No hay migraciones ni endpoints nuevos.
+- Pendiente: clientes reales, permisos, descuentos persistentes (incluida cotización), pagos y ventas transaccionales, depósitos y verificación visual local.

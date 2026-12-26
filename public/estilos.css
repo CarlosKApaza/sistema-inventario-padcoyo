@@ -9,6 +9,8 @@
 :root {
     /* 01 — PALETA */
     --grafito: #202630;
+    --grafito-oscuro: #19212C;
+    --fondo-navegacion: linear-gradient(160deg, var(--grafito), var(--grafito-oscuro));
     --blanco-calido: #FAFAF8;
     --nube: #EEF1F4;
     --coral: #E86F61;
@@ -182,7 +184,7 @@ select {
     display: flex;
     flex-direction: column;
     padding: var(--sidebar-padding);
-    background: linear-gradient(160deg,#202630,#19212c);
+    background: var(--fondo-navegacion);
     color: #eef1f4;
     overflow: hidden;
     transition: width var(--duracion-sidebar) var(--curva-menu), flex-basis var(--duracion-sidebar) var(--curva-menu), padding var(--duracion-sidebar) var(--curva-menu);
@@ -497,8 +499,9 @@ select {
     justify-content: space-between;
     align-items: center;
     gap: var(--navbar-gap);
-    background: var(--blanco-calido);
-    border-bottom: 1px solid var(--borde-suave);
+    background: var(--fondo-navegacion);
+    color: var(--blanco-calido);
+    border-bottom: 1px solid #434b57;
 }
 
 .breadcrumb-bar {
@@ -507,19 +510,19 @@ select {
     gap: var(--navbar-gap);
     min-width: 0;
     font-size: var(--navbar-fuente);
-    color: #626d7a;
+    color: #C4CCD6;
 }
 
 .breadcrumb-bar a {
     display: inline-flex;
     align-items: center;
-    color: var(--grafito);
+    color: var(--blanco-calido);
     font-size: 18px;
     line-height: 1;
 }
 
 .breadcrumb-bar strong {
-    color: var(--grafito);
+    color: var(--blanco-calido);
     font-weight: 600;
 }
 
@@ -536,8 +539,8 @@ select {
     border-radius: 50%;
     display: grid;
     place-items: center;
-    background: var(--grafito);
-    color: #fff;
+    background: var(--blanco-calido);
+    color: var(--grafito);
     font-weight: 600;
 }
 
@@ -549,7 +552,7 @@ select {
 
 .profile-block small {
     font-size: 10px;
-    color: #647080;
+    color: #C4CCD6;
 }
 
 #area-trabajo {
