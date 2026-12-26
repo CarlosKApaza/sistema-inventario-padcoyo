@@ -66,22 +66,25 @@
     <section class="pos-carrito" aria-label="Carrito de venta">
         <div class="cart-container p-3 shadow-sm d-flex flex-column">
             <div class="cart-header d-flex justify-content-between align-items-center">
-                <h5 class="cart-heading m-0"><i class="bi bi-cart3 me-2" aria-hidden="true"></i> Carrito de Venta</h5>
-                <button onclick="vaciarCarrito()" class="btn btn-sm btn-outline-danger border-0"><i class="bi bi-trash"></i> Vaciar</button>
+                <div class="cart-title-group">
+                    <h5 class="cart-heading m-0"><i class="bi bi-cart3 me-2" aria-hidden="true"></i> Carrito de Venta</h5>
+                    <span id="cart-count" class="cart-count" aria-live="polite" hidden></span>
+                </div>
+                <button type="button" id="cart-clear" onclick="vaciarCarrito()" class="btn btn-sm btn-outline-danger border-0" disabled><i class="bi bi-trash" aria-hidden="true"></i> Vaciar</button>
             </div>
 
             <p id="cart-feedback" class="cart-feedback" role="status" hidden></p>
             <div id="cart-items-container" class="cart-items flex-grow-1 overflow-auto mb-3">
-                <div class="text-center text-muted my-5">
-                    <i class="bi bi-bag-x display-4 d-block mb-3 opacity-50"></i>
-                    <span class="small">El carrito está vacío.</span>
+                <div class="cart-empty d-flex flex-column align-items-center justify-content-center text-muted">
+                    <i class="bi bi-bag-x display-4 mb-3 opacity-50" aria-hidden="true"></i>
+                    <span class="small fw-semibold">El carrito está vacío.</span>
                 </div>
             </div>
 
             <div class="cart-totals mt-auto pt-3 border-top">
                 <div class="d-flex justify-content-between mb-4">
                     <span class="fs-5 text-muted fw-semibold">Total Neto:</span>
-                    <span id="cart-total-text" class="fs-4 fw-bold text-dark">Bs. 0.00</span>
+                    <span id="cart-total-text" aria-live="polite" class="fs-4 fw-bold text-dark">Bs. 0.00</span>
                 </div>
                 <div class="d-grid gap-2">
                     <button type="button" class="btn btn-dark btn-lg fw-bold" disabled title="Cobro pendiente de implementación"><i class="bi bi-cash me-2"></i> Cobrar Efectivo</button>
@@ -90,7 +93,7 @@
                             <button type="button" class="btn btn-outline-dark w-100" disabled title="QR pendiente de implementación"><i class="bi bi-qr-code me-1"></i> QR</button>
                         </div>
                         <div class="col-6">
-                            <button class="btn btn-outline-secondary w-100" onclick="abrirModalCotizar()">
+                            <button type="button" id="cart-quote" class="btn btn-outline-secondary w-100" onclick="abrirModalCotizar()" disabled>
                                 <i class="bi bi-file-pdf me-1"></i> Cotizar
                             </button>
                         </div>

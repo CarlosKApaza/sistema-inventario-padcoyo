@@ -67,69 +67,144 @@ function cambiarCantidad(id, cambio) {
     cambiarCantidadManual(id, cantidad);
 }
 
-// Renderizar el carrito actualizado con los botones + y -, y el subtotal
-function renderizarCarrito() {
-    const contenedorItems = document.getElementById('cart-items-container');
-    const totalTexto = document.getElementById('cart-total-text');
+// 02 — Presentación de las filas. Se conserva el estado del carrito.
+function crearFilaCarrito(id) {
+    const fila = document.createElement('article');
+    fila.className = 'cart-product';
+    fila.dataset.cartProduct = String(id);
 
-    if (!contenedorItems || !totalTexto) return;
+    // Plantilla estática: los datos del producto se asignan con textContent.
+    fila.innerHTML = `
+        <div class="cart-product-image">
+            <img alt="" decoding="async">
+        </div>
+        <div class="cart-product-info">
+            <h6 class="cart-product-name"></h6>
+            <span class="cart-product-code"></span>
+            <span class="cart-product-unit-price"></span>
+        </div>
+        <div class="cart-product-values">
+            <div class="cart-quantity">
+                <button type="button" data-cart-action="minus">−</button>
+                <input type="number" min="1" step="1" inputmode="numeric" data-cart-action="quantity">
+                <button type="button" data-cart-action="plus">+</button>
+            </div>
+            <span class="cart-product-subtotal"></span>
+        </div>
+        <button type="button" class="cart-product-remove" data-cart-action="remove">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+    `;
+
+    fila.querySelector('[data-cart-action="minus"]').addEventListener('click', () => cambiarCantidad(id, -1));
+    fila.querySelector('[data-cart-action="plus"]').addEventListener('click', () => cambiarCantidad(id, 1));
+    fila.querySelector('[data-cart-action="remove"]').addEventListener('click', () => eliminarDelCarrito(id));
+
+    const entrada = fila.querySelector('[data-cart-action="quantity"]');
+    entrada.addEventListener('change', () => cambiarCantidadManual(id, entrada.value));
+    entrada.addEventListener('keydown', evento => {
+        if (evento.key === 'Enter') {
+            evento.preventDefault();
+            entrada.blur();
+        }
+    });
+
+    return fila;
+}
+
+function actualizarFilaCarrito(fila, item) {
+    const producto = obtenerProductoPOS(item.id);
+    const imagen = fila.querySelector('img');
+    const origen = obtenerImagenProducto(producto) || imagenVaciaPOS;
+
+    // No volver a solicitar la foto al cambiar cantidades.
+    if (imagen.dataset.origen !== origen) {
+        imagen.dataset.origen = origen;
+        configurarImagenPOS(imagen, producto);
+    }
+
+    fila.querySelector('.cart-product-name').textContent = item.nombre;
+    fila.querySelector('.cart-product-code').textContent = item.codigo || 'Sin código';
+    fila.querySelector('.cart-product-unit-price').textContent = 'Bs. ' + formatearMoneda(item.precio) + ' c/u';
+    fila.querySelector('.cart-product-subtotal').textContent = 'Bs. ' + formatearMoneda(item.precio * item.cantidad);
+
+    const entrada = fila.querySelector('[data-cart-action="quantity"]');
+    const mas = fila.querySelector('[data-cart-action="plus"]');
+    const menos = fila.querySelector('[data-cart-action="minus"]');
+    const eliminar = fila.querySelector('[data-cart-action="remove"]');
+    const stock = stockProductoPOS(producto);
+
+    if (entrada.value !== String(item.cantidad)) entrada.value = item.cantidad;
+    if (stock === null) entrada.removeAttribute('max');
+    else entrada.max = stock;
+
+    mas.disabled = stock === null || item.cantidad >= stock || precioProductoPOS(producto) === null;
+    mas.title = mas.disabled ? 'Sin más existencias disponibles o precio por confirmar' : 'Aumentar cantidad';
+    menos.title = item.cantidad === 1 ? 'Quitar producto del carrito' : 'Disminuir cantidad';
+    entrada.setAttribute('aria-label', 'Cantidad de ' + item.nombre);
+    menos.setAttribute('aria-label', menos.title + ': ' + item.nombre);
+    mas.setAttribute('aria-label', 'Aumentar cantidad de ' + item.nombre);
+    eliminar.setAttribute('aria-label', 'Eliminar ' + item.nombre + ' del carrito');
+    eliminar.title = 'Eliminar producto';
+}
+
+// 03 — Actualizar filas existentes, sin reconstruir los controles al editar.
+function renderizarCarrito() {
+    const contenedor = document.getElementById('cart-items-container');
+    const totalTexto = document.getElementById('cart-total-text');
+    if (!contenedor || !totalTexto) return;
+
     sincronizarTarjetasPOS();
-    // 1. Si el carrito está vacío, mostramos el diseño centrado con Flexbox
-    if (carrito.length === 0) {
-        contenedorItems.innerHTML = `
-            <div class="cart-empty d-flex flex-column align-items-center justify-content-center text-muted">
-                <i class="bi bi-bag-x display-4 mb-3 opacity-50"></i>
-                <span class="small fw-semibold">El carrito está vacío.</span>
-            </div>`;
-        totalTexto.innerText = "Bs. 0.00";
+
+    const vaciar = document.getElementById('cart-clear');
+    const cotizar = document.getElementById('cart-quote');
+    const contador = document.getElementById('cart-count');
+    const vacio = carrito.length === 0;
+
+    if (vaciar) vaciar.disabled = vacio;
+    if (cotizar) cotizar.disabled = vacio;
+    if (contador) {
+        contador.textContent = carrito.length + (carrito.length === 1 ? ' producto' : ' productos');
+        contador.hidden = vacio;
+    }
+
+    totalTexto.textContent = 'Bs. ' + formatearMoneda(
+        carrito.reduce((total, item) => total + item.precio * item.cantidad, 0)
+    );
+
+    if (vacio) {
+        if (!contenedor.querySelector('.cart-empty')) {
+            contenedor.innerHTML = `
+                <div class="cart-empty d-flex flex-column align-items-center justify-content-center text-muted">
+                    <i class="bi bi-bag-x display-4 mb-3 opacity-50" aria-hidden="true"></i>
+                    <span class="small fw-semibold">El carrito está vacío.</span>
+                </div>`;
+        }
         return;
     }
 
-    // 2. Si hay productos, construimos la lista dinámica
-    let html = '';
-    let totalGeneral = 0;
+    contenedor.querySelector('.cart-empty')?.remove();
+    const desplazamiento = contenedor.scrollTop;
+    const filas = new Map(Array.from(contenedor.querySelectorAll('[data-cart-product]'))
+        .map(fila => [fila.dataset.cartProduct, fila]));
+    const ids = new Set(carrito.map(item => String(item.id)));
+
+    for (const [id, fila] of filas) {
+        if (!ids.has(id)) fila.remove();
+    }
 
     carrito.forEach(item => {
-        let subtotal = item.precio * item.cantidad;
-        totalGeneral += subtotal;
-
-        html += `
-            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
-                
-                <div style="max-width: 55%;">
-                    <h6 class="m-0 fw-bold text-dark mb-1" style="font-size: 0.85rem; line-height: 1.2;">${escaparPOS(item.nombre)}</h6>
-                    <div class="text-muted" style="font-size: 0.75rem;">Bs. ${item.precio.toFixed(2)} c/u</div>
-                    <div class="fw-bold" style="color: #475569; font-size: 0.85rem;">Subtotal: Bs. ${subtotal.toFixed(2)}</div>
-                </div>
-                
-                <div class="d-flex align-items-center gap-2">
-                    <div class="d-flex align-items-center gap-1">
-                        <button onclick="cambiarCantidad(${item.id}, -1)" class="btn btn-sm btn-outline-secondary py-0 px-2" style="border-radius: 4px;">-</button>
-                        
-                        <input type="number" value="${item.cantidad}" min="1" 
-                            onchange="cambiarCantidadManual(${item.id}, this.value)" 
-                            class="form-control form-control-sm text-center fw-bold p-0" 
-                            style="width: 75px; border: 1px solid #dee2e6;">
-                               
-                        <button onclick="cambiarCantidad(${item.id}, 1)" class="btn btn-sm btn-outline-secondary py-0 px-2" style="border-radius: 4px;">+</button>
-                    </div>
-                    
-                    <button class="btn btn-sm text-danger border-0 ms-1 p-1" onclick="eliminarDelCarrito(${item.id})">
-                        <i class="bi bi-trash"></i>
-                    </button>
-                </div>
-                
-            </div>
-        `;
+        const id = String(item.id);
+        let fila = filas.get(id);
+        if (!fila) {
+            fila = crearFilaCarrito(item.id);
+            contenedor.appendChild(fila);
+        }
+        actualizarFilaCarrito(fila, item);
     });
 
-    // 3. Inyectamos el HTML final y actualizamos el total grande
-    const desplazamiento = contenedorItems.scrollTop;
-    contenedorItems.innerHTML = html;
-    contenedorItems.scrollTop = desplazamiento;
-    totalTexto.innerText = `Bs. ${totalGeneral.toFixed(2)}`;
+    contenedor.scrollTop = desplazamiento;
 }
-
 
 // Función para el botón del basurero rojo
 function eliminarDelCarrito(id) {
