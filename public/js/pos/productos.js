@@ -215,6 +215,13 @@ function sincronizarTarjetasPOS() {
         const menos = tarjeta.querySelector('[data-cambio="-1"]');
         const mas = tarjeta.querySelector('[data-cambio="1"]');
         const agregar = tarjeta.querySelector('.producto-agregar');
+        const accesoRapido = tarjeta.querySelector('.producto-media');
+
+        tarjeta.classList.toggle('producto-no-disponible', !habilitado);
+        accesoRapido.disabled = !habilitado;
+        accesoRapido.title = habilitado ? 'Agregar una unidad al carrito'
+            : precioProductoPOS(producto) === null ? 'Precio por confirmar'
+            : 'No hay más existencias disponibles para este borrador';
 
         entrada.max = disponible;
         entrada.disabled = !habilitado;
@@ -247,9 +254,26 @@ function agregarProductoDesdeTarjeta(id) {
     }
 }
 
-// Las tarjetas mantienen la consulta de detalle y los controles de cantidad.
+// Un clic en la superficie del producto añade una unidad, sin usar el selector.
+function manejarClickTarjetaPOS(evento) {
+    const tarjeta = evento.target.closest('.producto-card[data-producto-id]');
+    if (!tarjeta || !evento.currentTarget.contains(tarjeta)) return;
+
+    // Los controles inferiores mantienen su propia acción. El botón de
+    // información abre el detalle sin agregar unidades.
+    const control = evento.target.closest('button, input, select, textarea, a, label, .producto-cantidad');
+    if (control && !control.matches('.producto-media')) return;
+
+    agregarAlCarrito(Number(tarjeta.dataset.productoId), 1);
+}
+
+// Un solo listener por catálogo; permanece al cambiar filtros o búsquedas.
 function renderizarTarjetasProductos(productos, contenedor) {
     if (!contenedor) return;
+    if (!contenedor.dataset.clickRapidoListo) {
+        contenedor.addEventListener('click', manejarClickTarjetaPOS);
+        contenedor.dataset.clickRapidoListo = 'true';
+    }
     if (!productos.length) {
         contenedor.innerHTML = '<div class="col-12 text-center text-muted py-5"><i class="bi bi-search me-2" aria-hidden="true"></i>No encontramos productos con estos filtros.</div>';
         return;
@@ -274,9 +298,10 @@ function renderizarTarjetasProductos(productos, contenedor) {
         return [
             '<div class="producto-col">',
             '<article class="producto-card" data-producto-id="' + id + '">',
-            '<button type="button" class="producto-media" aria-label="Ver detalle de ' + nombre + '" onclick="verDetallesProducto(' + id + ')">',
+            '<button type="button" class="producto-media" aria-label="Agregar una unidad de ' + nombre + ' al carrito">',
             '<img alt="' + nombre + '" loading="lazy" decoding="async">',
             '</button>',
+            '<button type="button" class="producto-detalle" aria-label="Ver detalle de ' + nombre + '" title="Ver detalle del producto" onclick="verDetallesProducto(' + id + ')"><i class="bi bi-info-circle" aria-hidden="true"></i></button>',
             '<div class="producto-body">',
             '<h3 class="producto-nombre">' + nombre + '</h3>',
             '<p class="producto-codigo">' + codigo + '</p>',

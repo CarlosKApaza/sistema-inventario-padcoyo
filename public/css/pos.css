@@ -246,17 +246,19 @@
 }
 
 #area-trabajo[data-module="pos"] .cart-clear {
-    background: transparent;
+    background: var(--coral);
     border: 0;
-    color: var(--blanco-calido);
+    color: var(--grafito);
     white-space: nowrap;
-    padding: 6px;
-    border-radius: 6px;
+    padding: 6px 10px;
+    border-radius: 8px;
     font-size: 12px;
+    font-weight: 500;
+    transition: background-color 150ms ease;
 }
 
 #area-trabajo[data-module="pos"] .cart-clear:hover:not(:disabled) {
-    background: rgba(255,255,255,.12);
+    background: #f08b7f;
 }
 
 #area-trabajo[data-module="pos"] .cart-clear:disabled {
@@ -376,6 +378,8 @@
 }
 
 #area-trabajo[data-module="pos"] .producto-card {
+    position: relative;
+    cursor: pointer;
     display: flex;
     flex-direction: column;
     width: 100%;
@@ -435,6 +439,43 @@
     background: transparent;
     overflow: hidden;
     cursor: pointer;
+}
+
+.producto-card.producto-no-disponible,
+.producto-media:disabled {
+    cursor: not-allowed;
+}
+
+.producto-cantidad {
+    cursor: default;
+}
+
+/* El detalle sigue disponible sin interferir con el clic de venta rápida. */
+.producto-detalle {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 27px;
+    height: 27px;
+    padding: 0;
+    border: 1px solid var(--borde-suave);
+    border-radius: 7px;
+    background: #fff;
+    color: var(--grafito);
+    font-size: 14px;
+}
+
+.producto-detalle:hover {
+    background: var(--nube);
+}
+
+.producto-detalle:focus-visible,
+.producto-media:focus-visible {
+    outline: 2px solid var(--coral);
+    outline-offset: -3px;
 }
 
 /* Superficie blanca inset: conserva la altura y el encuadre originales. */
