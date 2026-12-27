@@ -326,47 +326,88 @@ function renderizarTarjetasProductos(productos, contenedor) {
     sincronizarTarjetasPOS();
 }
 
-// Funciones para controlar el número interno del modal
-function ajustarContadorModal(valor) {
-    const input = document.getElementById('detalle-cantidad-input');
-    let actual = parseInt(input.value) || 1;
-    actual += valor;
-    if (actual < 1) actual = 1;
-    input.value = actual;
+// Detalle del producto. Comparte las validaciones del carrito y catálogo.
+function actualizarCantidadModal() {
+    const modal = document.getElementById('modalDetalleProducto');
+    const entrada = document.getElementById('detalle-cantidad-input');
+    const producto = obtenerProductoPOS(modal.dataset.productoId);
+    const disponible = producto ? cantidadDisponiblePOS(producto) : 0;
+    const precioValido = precioProductoPOS(producto) !== null;
+    const habilitado = disponible > 0 && precioValido;
+    const cantidad = Number(entrada.value);
+    const valido = habilitado && Number.isSafeInteger(cantidad) && cantidad >= 1 && cantidad <= disponible;
+
+    entrada.max = disponible;
+    entrada.disabled = !habilitado;
+    document.getElementById('detalle-menos').disabled = !habilitado || cantidad <= 1;
+    document.getElementById('detalle-mas').disabled = !habilitado || cantidad >= disponible;
+    document.getElementById('btn-detalle-agregar').disabled = !valido;
+
+    const unidad = producto?.unidad_medida || 'und.';
+    const estado = document.getElementById('detalle-disponible');
+    estado.textContent = !precioValido ? 'Precio por confirmar'
+        : stockProductoPOS(producto) === null ? 'Stock por confirmar'
+        : disponible > 0 ? 'Disponible para agregar: ' + formatearNumero(disponible) + ' ' + unidad
+        : 'No quedan existencias disponibles para este carrito.';
+    estado.classList.toggle('sin-disponibilidad', !habilitado);
+
+    const error = document.getElementById('detalle-error');
+    error.textContent = habilitado && !valido
+        ? 'Ingresa una cantidad entera entre 1 y ' + formatearNumero(disponible) + '.'
+        : '';
+    error.hidden = !error.textContent;
+    entrada.setAttribute('aria-invalid', String(habilitado && !valido));
+    return valido;
 }
 
+function ajustarContadorModal(cambio) {
+    const modal = document.getElementById('modalDetalleProducto');
+    const entrada = document.getElementById('detalle-cantidad-input');
+    if (!modal || !entrada || entrada.disabled) return;
+
+    const producto = obtenerProductoPOS(modal.dataset.productoId);
+    const disponible = producto ? cantidadDisponiblePOS(producto) : 0;
+    const actual = Number(entrada.value);
+    const base = Number.isSafeInteger(actual) ? actual : 1;
+    entrada.value = Math.min(disponible, Math.max(1, base + cambio));
+    actualizarCantidadModal();
+}
 
 function verDetallesProducto(id) {
-    const p = obtenerProductoPOS(id);
-    if (!p) return;
+    const producto = obtenerProductoPOS(id);
+    const modal = document.getElementById('modalDetalleProducto');
+    if (!producto || !modal) return;
 
-    // Reseteamos el contador del modal siempre a 1 al abrirlo
-    document.getElementById('detalle-cantidad-input').value = 1;
+    modal.dataset.productoId = String(producto.id);
+    const entrada = document.getElementById('detalle-cantidad-input');
+    const precio = precioProductoPOS(producto);
+    const stock = stockProductoPOS(producto);
+    const unidad = producto.unidad_medida || 'und.';
+    entrada.value = cantidadDisponiblePOS(producto) > 0 && precio !== null ? 1 : 0;
 
-    configurarImagenPOS(document.getElementById('detalle-img'), p);
-    document.getElementById('detalle-categoria').textContent = p.categoria ? p.categoria.nombre : 'S/C';
-    document.getElementById('detalle-nombre').textContent = p.nombre;
-    document.getElementById('detalle-codigo').textContent = p.codigo;
-    document.getElementById('detalle-marca').textContent = p.marca ? p.marca.nombre : 'S/M';
-    document.getElementById('detalle-ubicacion').textContent = p.ubicacion_estante || 'No asignada';
-    document.getElementById('detalle-stock').textContent = p.stock_actual;
-    document.getElementById('detalle-precio').textContent = `Bs. ${p.precio_venta}`;
+    const imagen = document.getElementById('detalle-img');
+    imagen.alt = producto.nombre || 'Producto';
+    configurarImagenPOS(imagen, producto);
+    document.getElementById('detalle-categoria').textContent = producto.categoria?.nombre || 'Sin categoría';
+    document.getElementById('detalle-nombre').textContent = producto.nombre || 'Producto';
+    document.getElementById('detalle-codigo').textContent = producto.codigo || 'Sin código';
+    document.getElementById('detalle-marca').textContent = producto.marca?.nombre || 'Sin marca';
+    document.getElementById('detalle-ubicacion').textContent = producto.ubicacion_estante || 'No asignada';
+    document.getElementById('detalle-stock').textContent = stock === null ? 'Por confirmar' : formatearNumero(stock) + ' ' + unidad;
+    document.getElementById('detalle-precio').textContent = precio === null ? 'Por confirmar' : 'Bs. ' + formatearMoneda(precio);
 
-    const btnAgregar = document.getElementById('btn-detalle-agregar');
-
-    // Obtenemos de forma segura la instancia real del modal en el DOM actual
-    const modalElement = document.getElementById('modalDetalleProducto');
-    const modalInstance = bootstrap.Modal.getOrCreateInstance(modalElement);
-
-    btnAgregar.onclick = () => {
-        const cantidadAñadir = parseInt(document.getElementById('detalle-cantidad-input').value) || 1;
-
-        if (agregarAlCarrito(p.id, cantidadAñadir)) {
-            modalInstance.hide();
+    const instancia = bootstrap.Modal.getOrCreateInstance(modal);
+    document.getElementById('btn-detalle-agregar').onclick = () => {
+        if (!actualizarCantidadModal()) return;
+        if (agregarAlCarrito(producto.id, Number(entrada.value))) {
+            instancia.hide();
+        } else {
+            actualizarCantidadModal();
         }
     };
 
-    modalInstance.show(); // Mostramos la instancia fresca
+    actualizarCantidadModal();
+    instancia.show();
 }
 
 // buscador 

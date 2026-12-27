@@ -34,3 +34,11 @@ Fecha: 26/12/2026. Rama: modernizacion/padcoyo-fase-1. Base: a09d107.
 - Un listener delegado por catálogo, sin nuevas API ni peticiones por clic. Se reutiliza agregarAlCarrito y sus validaciones de precio y stock acumulado. Clics repetidos agregan unidades a la misma fila.
 - Botón Vaciar en coral con texto grafito, sin cambiar el fondo del encabezado ni el vaciado inmediato.
 - Validar en navegador: cinco clics = cinco unidades, selector distinto de 1 no altera el clic rápido, botones y detalle no duplican la adición, filtros conservan la interacción, stock agotado no admite más unidades.
+
+## Modal de detalle adaptable y total neutro — 26/12/2026
+
+- Total a Cobrar: fondo blanco cálido, borde suave y monto coral oscuro (#A33E35) con buen contraste; el verde permanece reservado para stock y descuentos. Variables --carrito-total-* en pos.css.
+- Modal de detalle accesible desde el icono de información: foto completa (contain), categoría, nombre, código, marca, ubicación registrada, stock con unidad y disponibilidad restante del borrador. No simula inventario por depósito.
+- Escritorio: dos columnas y barra inferior de precio, cantidad y Agregar. Tablet vertical: contenido apilado. Teléfono: pantalla completa con cuerpo desplazable y acciones al pie. Estilos del modal en sección 10 de pos.css, sin estilos inline nuevos.
+- Cantidades enteras, límite acumulado de stock y precio válido; errores dentro del modal, controles deshabilitados cuando no se puede agregar. Se conserva agregarAlCarrito y el cierre al agregar correctamente. No se modifica venta rápida, cotizaciones, pagos ni backend.
+- Validar visualmente a 360, 768 y 1440 px, con nombres largos, producto agotado, foto ausente, precio sin confirmar, cantidad mayor al stock restante y agregado correcto.

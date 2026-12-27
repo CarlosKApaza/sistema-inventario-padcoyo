@@ -157,57 +157,61 @@
     </section>
 </div>
 
-<!-- Modal Detalle del Producto Modificado -->
-<div class="modal fade" id="modalDetalleProducto" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header border-0 pb-0">
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+<!-- Detalle del producto: escritorio, tablet y teléfono -->
+<div class="modal fade" id="modalDetalleProducto" tabindex="-1" aria-labelledby="detalle-nombre" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg modal-fullscreen-sm-down">
+        <div class="modal-content detalle-panel">
+            <div class="modal-header detalle-header">
+                <span class="detalle-header-title"><i class="bi bi-info-circle" aria-hidden="true"></i> Detalle del producto</span>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
-            <div class="modal-body p-4 pt-1">
-                <div class="row">
-                    <div class="col-md-5 text-center mb-3 mb-md-0">
-                        <img id="detalle-img" src="" class="img-fluid rounded object-fit-cover shadow-sm" style="height: 250px; width: 100%;" alt="Producto">
+            <div class="modal-body detalle-body">
+                <div class="detalle-grid">
+                    <div class="detalle-foto">
+                        <img id="detalle-img" decoding="async" alt="Producto">
                     </div>
-                    <div class="col-md-7">
-                        <span id="detalle-categoria" class="badge bg-secondary mb-2"></span>
-                        <h4 id="detalle-nombre" class="fw-bold mb-1"></h4>
-                        <p class="text-muted small mb-3">Código: <span id="detalle-codigo"></span> | Marca: <span id="detalle-marca" class="fw-semibold"></span></p>
-
-                        <div class="bg-light rounded p-3 mb-3">
-                            <div class="d-flex justify-content-between mb-2">
-                                <span class="text-muted"><i class="bi bi-geo-alt me-1"></i>Ubicación:</span>
-                                <span id="detalle-ubicacion" class="fw-medium"></span>
-                            </div>
-                            <div class="d-flex justify-content-between">
-                                <span class="text-muted"><i class="bi bi-box me-1"></i>Stock actual:</span>
-                                <span id="detalle-stock" class="fw-bold text-dark fs-5"></span>
-                            </div>
+                    <div class="detalle-info">
+                        <span id="detalle-categoria" class="detalle-categoria"></span>
+                        <h2 id="detalle-nombre"></h2>
+                        <div class="detalle-meta">
+                            <span>Código: <strong id="detalle-codigo"></strong></span>
+                            <span>Marca: <strong id="detalle-marca"></strong></span>
                         </div>
-
-                        <!-- AQUÍ ESTÁ EL NUEVO CONTADOR -->
-                        <div class="d-flex justify-content-between align-items-center mt-4">
-                            <h3 id="detalle-precio" class="fw-bold text-primary mb-0"></h3>
-
-                            <div class="d-flex align-items-center gap-2">
-                                <div class="input-group" style="width: 140px;">
-                                    <button class="btn btn-outline-secondary" type="button" onclick="ajustarContadorModal(-1)">-</button>
-                                    <input type="number" id="detalle-cantidad-input" class="form-control text-center fw-bold" value="1" min="1">
-                                    <button class="btn btn-outline-secondary" type="button" onclick="ajustarContadorModal(1)">+</button>
-                                </div>
-                                <button id="btn-detalle-agregar" class="btn btn-dark px-4 rounded-pill fw-semibold shadow-sm">
-                                    <i class="bi bi-cart-plus me-2"></i> Agregar
-                                </button>
+                        <dl class="detalle-datos">
+                            <div class="detalle-dato">
+                                <dt><i class="bi bi-geo-alt" aria-hidden="true"></i> Ubicación registrada</dt>
+                                <dd id="detalle-ubicacion"></dd>
                             </div>
-                        </div>
-
+                            <div class="detalle-dato">
+                                <dt><i class="bi bi-box" aria-hidden="true"></i> Stock actual</dt>
+                                <dd id="detalle-stock"></dd>
+                            </div>
+                        </dl>
+                        <p id="detalle-disponible" class="detalle-disponible" role="status"></p>
                     </div>
                 </div>
+            </div>
+            <div class="modal-footer detalle-footer">
+                <p id="detalle-error" class="detalle-error" role="status" hidden></p>
+                <div class="detalle-precio-grupo">
+                    <span>Precio unitario</span>
+                    <strong id="detalle-precio"></strong>
+                </div>
+                <div class="detalle-cantidad-grupo">
+                    <label for="detalle-cantidad-input">Cantidad</label>
+                    <div class="detalle-cantidad">
+                        <button id="detalle-menos" type="button" onclick="ajustarContadorModal(-1)" aria-label="Disminuir cantidad">−</button>
+                        <input type="number" id="detalle-cantidad-input" value="1" min="1" step="1" inputmode="numeric" oninput="actualizarCantidadModal()" aria-describedby="detalle-disponible detalle-error">
+                        <button id="detalle-mas" type="button" onclick="ajustarContadorModal(1)" aria-label="Aumentar cantidad">+</button>
+                    </div>
+                </div>
+                <button type="button" id="btn-detalle-agregar" class="detalle-agregar">
+                    <i class="bi bi-cart-plus" aria-hidden="true"></i> Agregar al carrito
+                </button>
             </div>
         </div>
     </div>
 </div>
-
 
 <div class="modal fade" id="modalCotizacionCliente" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
