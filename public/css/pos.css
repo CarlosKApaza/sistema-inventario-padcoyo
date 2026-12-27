@@ -1514,6 +1514,108 @@
     }
 }
 
+/* 11 — Modal en pantallas horizontales de poca altura.
+   El ancho no basta para detectar un teléfono girado. */
+
+#modalDetalleProducto .detalle-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+#modalDetalleProducto .detalle-header,
+#modalDetalleProducto .detalle-footer {
+    flex-shrink: 0;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+    #modalDetalleProducto {
+        --detalle-padding: 10px;
+        --detalle-foto-alto: clamp(112px, 48vh, 200px);
+        --detalle-control-alto: 44px;
+    }
+
+    #modalDetalleProducto .modal-dialog {
+        width: 100%;
+        max-width: none;
+        height: 100%;
+        min-height: 0;
+        margin: 0;
+    }
+
+    #modalDetalleProducto .detalle-panel {
+        height: 100%;
+        max-height: 100%;
+        border: 0;
+        border-radius: 0;
+    }
+
+    #modalDetalleProducto .detalle-header {
+        padding: 6px max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left));
+    }
+
+    #modalDetalleProducto .detalle-body {
+        padding-left: max(10px, env(safe-area-inset-left));
+        padding-right: max(10px, env(safe-area-inset-right));
+    }
+
+    #modalDetalleProducto .detalle-footer {
+        padding: 6px max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+        gap: 8px;
+    }
+
+    #modalDetalleProducto .detalle-grid {
+        gap: 12px;
+    }
+
+    #modalDetalleProducto .detalle-info {
+        gap: 5px;
+    }
+
+    #modalDetalleProducto .detalle-dato {
+        padding: 6px 9px;
+    }
+}
+
+/* En horizontal aprovecha el ancho para mantener una sola fila de compra. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 480px) {
+    #modalDetalleProducto .detalle-grid {
+        grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+        align-items: start;
+    }
+
+    #modalDetalleProducto .detalle-footer {
+        grid-template-columns: minmax(0, 1fr) 132px minmax(135px, auto);
+    }
+
+    #modalDetalleProducto .detalle-agregar {
+        grid-column: auto;
+        padding: 6px 8px;
+        font-size: 12px;
+    }
+
+    #modalDetalleProducto .detalle-cantidad {
+        grid-template-columns: 44px minmax(0, 1fr) 44px;
+    }
+
+    #modalDetalleProducto #detalle-precio {
+        font-size: 20px;
+    }
+}
+
+/* Si el navegador o el teclado deja una altura extrema, permitir
+   desplazar todo el panel en lugar de ocultar controles. */
+@media (max-height: 190px), (orientation: landscape) and (max-height: 260px) and (max-width: 479px) {
+    #modalDetalleProducto .detalle-panel {
+        overflow-y: auto;
+    }
+
+    #modalDetalleProducto .detalle-body {
+        flex: 0 0 auto;
+        overflow: visible;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .producto-card,
     .producto-card .producto-nombre,

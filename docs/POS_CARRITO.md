@@ -42,3 +42,9 @@ Fecha: 26/12/2026. Rama: modernizacion/padcoyo-fase-1. Base: a09d107.
 - Escritorio: dos columnas y barra inferior de precio, cantidad y Agregar. Tablet vertical: contenido apilado. Teléfono: pantalla completa con cuerpo desplazable y acciones al pie. Estilos del modal en sección 10 de pos.css, sin estilos inline nuevos.
 - Cantidades enteras, límite acumulado de stock y precio válido; errores dentro del modal, controles deshabilitados cuando no se puede agregar. Se conserva agregarAlCarrito y el cierre al agregar correctamente. No se modifica venta rápida, cotizaciones, pagos ni backend.
 - Validar visualmente a 360, 768 y 1440 px, con nombres largos, producto agotado, foto ausente, precio sin confirmar, cantidad mayor al stock restante y agregado correcto.
+
+## Corrección de orientación horizontal del modal
+
+- Las capturas de validación muestran el diseño correcto en escritorio, tablet horizontal y teléfono vertical, pero el botón Agregar se recorta en teléfono horizontal con poca altura útil.
+- La sección 11 de pos.css incorpora reglas por altura y orientación: modal a pantalla completa, cuerpo desplazable y barra de compra compacta de una fila cuando hay ancho suficiente. Para alturas extremas se permite desplazar todo el panel.
+- Sin cambios de JavaScript, catálogo, carrito, cotizaciones ni backend. Pendiente confirmar en el simulador y Safari real, incluyendo rotación con el modal abierto y teclado visible.
