@@ -51,3 +51,15 @@ Si una tabla no existe, anotar el mensaje; inspeccionar también cotizaciones si
 2. Reconciliar migraciones A01/A02 de forma compatible con instalaciones existentes, probar instalación limpia en base aislada.
 3. Diseñar y aprobar esquema catálogo y unidades, migraciones incrementales y validaciones, pruebas de regresión.
 4. Importador incremental, editor de inventario, movimientos y cerámicas según README de continuidad.
+
+
+## Contraste con respaldo SQL local (28/12/2026)
+- MariaDB 10.4.32 / PHP 8.2.12; 15 tablas, 22 productos, 9 categorías, 7 marcas, 8 cotizaciones, 16 detalles. Nueve migraciones registradas, la de detalles pendiente aunque su tabla existe.
+- El volcado tiene PK en detalles, pero ninguna FK de esa tabla. Comprobación offline: cero referencias huérfanas, cero discrepancias entre cantidad × precio y subtotal, cero discrepancias entre sumatoria de detalles y total de cabecera.
+- 16 costos cero, 13 precios de venta cero y 13 stocks cero: no reinterpretar sin revisión. Unidades legado: Unidad, PZA, BL, BR, ML, KG, M3.
+- Rutas locales confirman 16 endpoints API; solo /api/user tiene auth explícita.
+- db:show falla al consultar performance_schema.session_status con conexión mysql; config/database.php ya define mariadb. Probar DB_CONNECTION=mariadb y config:clear sin modificar credenciales. db:table requiere intl en PHP CLI; php --ini, habilitar extension=intl en ini activo y verificar php -m. Alternativa: phpMyAdmin, SHOW CREATE TABLE.
+- Se corrige A01 retirando unidad_medida de la creación inicial (la migración posterior la agrega; las instalaciones donde ambas figuran aplicadas no cambian).
+- Se corrige A02 con creación limpia o adopción no destructiva de tabla existente, preflight de huérfanos, verificación de claves y adición de las faltantes. Mantiene cotizacions y datos históricos. down se bloquea intencionalmente para no eliminar una tabla adoptada. No se cambia manualmente el historial de migrations.
+- Pruebas nuevas: MigracionesInventarioTest (SQLite en memoria independiente, instalación comercial mínima, adopción, reintento, huérfanos). Pendientes de ejecución; la prueba definitiva de DDL debe hacerse sobre copia restaurada en MariaDB.
+- Mantener el SQL y storage/app/public fuera de GitHub (contienen datos privados). Antes de migrar en la BD original, restaurar el SQL en otra BD, comprobar nombre de conexión y conteos, ejecutar migración allí y comprobar las dos FK. No se ejecutó DDL en la BD real ni se validó la restauración aún.

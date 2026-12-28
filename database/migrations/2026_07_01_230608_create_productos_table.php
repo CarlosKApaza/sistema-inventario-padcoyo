@@ -15,8 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('codigo', 50)->unique();
             $table->string('nombre', 150);
-            // unidad de medida
-            $table->string('unidad_medida')->default('Unidad');
+            // unidad_medida se incorpora en la migración del 06/07/2026.
             $table->text('descripcion')->nullable();
             $table->decimal('precio_compra', 10, 2);
             $table->decimal('precio_venta', 10, 2);
