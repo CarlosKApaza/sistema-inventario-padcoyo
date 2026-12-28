@@ -188,6 +188,14 @@ function stockProductoPOS(producto) {
     return milesimasPOS(numero) !== null && (numero === 0 || cantidadValidaPOS(producto, numero)) ? numero : null;
 }
 
+function mensajePrecioPOS(producto) {
+    const valor = producto?.precio_venta;
+    if (valor !== null && valor !== undefined && String(valor).trim() !== '' && Number(valor) === 0) {
+        return 'Precio cero (no vendible)';
+    }
+    return 'Precio por confirmar';
+}
+
 function precioProductoPOS(producto) {
     const precio = Number(producto?.precio_venta);
     return Number.isFinite(precio) && precio > 0 ? precio : null;
@@ -254,7 +262,7 @@ function sincronizarTarjetasPOS() {
         tarjeta.classList.toggle('producto-no-disponible', !habilitado);
         accesoRapido.disabled = !habilitado;
         accesoRapido.title = habilitado ? 'Agregar ' + formatearNumero(Math.min(1, disponible)) + ' al carrito'
-            : precioProductoPOS(producto) === null ? 'Precio por confirmar'
+            : precioProductoPOS(producto) === null ? mensajePrecioPOS(producto)
             : 'No hay más existencias disponibles para este borrador';
 
         configurarEntradaCantidadPOS(entrada, producto);
@@ -269,7 +277,7 @@ function sincronizarTarjetasPOS() {
         mas.disabled = !habilitado || Number(entrada.value) >= disponible;
         agregar.disabled = !habilitado || !valido;
         agregar.title = habilitado ? 'Agregar al carrito'
-            : precioProductoPOS(producto) === null ? 'Precio por confirmar'
+            : precioProductoPOS(producto) === null ? mensajePrecioPOS(producto)
             : 'No hay más existencias disponibles para este borrador';
     });
 }
@@ -327,15 +335,15 @@ function renderizarTarjetasProductos(productos, contenedor) {
         const nombre = escaparPOS(producto.nombre);
         const codigo = escaparPOS(producto.codigo);
         const stock = stockProductoPOS(producto);
-        const minimo = Number(producto.stock_minimo ?? 0);
+        const minimo = producto.stock_minimo === null || producto.stock_minimo === undefined || producto.stock_minimo === '' ? null : Number(producto.stock_minimo);
         const precio = precioProductoPOS(producto);
         const unidad = escaparPOS(producto.unidad_medida || 'und.');
-        const bajo = stock !== null && stock > 0 && stock <= minimo;
+        const bajo = stock !== null && stock > 0 && minimo !== null && Number.isFinite(minimo) && stock <= minimo;
         const clase = stock === null ? 'stock-desconocido' : stock === 0 ? 'sin-stock' : bajo ? 'stock-bajo' : '';
         const textoStock = stock === null ? 'Stock por confirmar'
             : stock === 0 ? 'Agotado'
             : (bajo ? 'Stock bajo: ' : 'Stock: ') + formatearNumero(stock) + ' ' + unidad;
-        const textoPrecio = precio === null ? 'Precio por confirmar' : 'Bs. ' + formatearMoneda(precio);
+        const textoPrecio = precio === null ? mensajePrecioPOS(producto) : 'Bs. ' + formatearMoneda(precio);
 
         return [
             '<div class="producto-col">',
@@ -388,7 +396,7 @@ function actualizarCantidadModal() {
 
     const unidad = producto?.unidad_medida || 'und.';
     const estado = document.getElementById('detalle-disponible');
-    estado.textContent = !precioValido ? 'Precio por confirmar'
+    estado.textContent = !precioValido ? mensajePrecioPOS(producto)
         : stockProductoPOS(producto) === null ? 'Stock por confirmar'
         : disponible > 0 ? 'Disponible para agregar: ' + formatearNumero(disponible) + ' ' + unidad
         : 'No quedan existencias disponibles para este carrito.';
@@ -437,7 +445,7 @@ function verDetallesProducto(id) {
     document.getElementById('detalle-marca').textContent = producto.marca?.nombre || 'Sin marca';
     document.getElementById('detalle-ubicacion').textContent = producto.ubicacion_estante || 'No asignada';
     document.getElementById('detalle-stock').textContent = stock === null ? 'Por confirmar' : formatearNumero(stock) + ' ' + unidad;
-    document.getElementById('detalle-precio').textContent = precio === null ? 'Por confirmar' : 'Bs. ' + formatearMoneda(precio);
+    document.getElementById('detalle-precio').textContent = precio === null ? mensajePrecioPOS(producto) : 'Bs. ' + formatearMoneda(precio);
 
     const instancia = bootstrap.Modal.getOrCreateInstance(modal);
     document.getElementById('btn-detalle-agregar').onclick = () => {

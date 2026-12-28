@@ -22,6 +22,27 @@ function cargarInventario() {
 }
 
 
+// No convertir NULL ni una celda vacía en cero.
+function numeroInventario(valor) {
+    if (valor === null || valor === undefined || String(valor).trim() === '') return null;
+    const numero = Number(valor);
+    return Number.isFinite(numero) && numero >= 0 ? numero : null;
+}
+
+function precioInventario(valor) {
+    const numero = numeroInventario(valor);
+    return numero === null ? 'Por confirmar' : 'Bs. ' + numero.toFixed(2);
+}
+
+function estadoStockInventario(producto) {
+    const stock = numeroInventario(producto.stock_actual);
+    const minimo = numeroInventario(producto.stock_minimo);
+    if (stock === null) return {clase: 'bg-secondary', texto: 'Por inventariar'};
+    if (stock === 0) return {clase: 'bg-danger', texto: '0'};
+    if (minimo !== null && stock <= minimo) return {clase: 'bg-warning text-dark', texto: String(stock)};
+    return {clase: minimo === null ? 'bg-secondary' : 'bg-success', texto: String(stock)};
+}
+
 // Función auxiliar para pintar las filas (la separamos para que sea limpio)
 function renderizarTablaInventario(productos, tbody) {
     tbody.innerHTML = ''; // Limpiamos el mensaje de "Cargando..."
@@ -32,7 +53,7 @@ function renderizarTablaInventario(productos, tbody) {
             ? `<img src="/storage/${p.imagen}" width="40" height="40" class="rounded object-fit-cover">`
             : `<div class="bg-light border rounded d-flex align-items-center justify-content-center text-muted" style="width:40px; height:40px;"><i class="bi bi-image"></i></div>`;
 
-        let badgeStock = Number(p.stock_actual) <= Number(p.stock_minimo) ? 'bg-danger' : 'bg-success';
+        const estadoStock = estadoStockInventario(p);
 
         tbody.innerHTML += `
         <tr>
@@ -43,9 +64,9 @@ function renderizarTablaInventario(productos, tbody) {
             <td class="text-muted small">${p.categoria ? p.categoria.nombre : 'S/C'}</td>
             <td class="text-muted small">${p.marca ? p.marca.nombre : 'S/M'}</td>
             <td class="text-muted small fw-semibold">${p.ubicacion_estante || '<span class="text-danger opacity-50">Sin asignar</span>'}</td>
-            <td class="fw-semibold">Bs. ${p.precio_compra}</td>
-            <td class="fw-bold" style="color: #7C6FE0;">Bs. ${p.precio_venta}</td>
-            <td><span class="badge ${badgeStock}">${Number(p.stock_actual)}</span></td>
+            <td class="fw-semibold">${precioInventario(p.precio_compra)}</td>
+            <td class="fw-bold" style="color: #7C6FE0;">${precioInventario(p.precio_venta)}</td>
+            <td><span class="badge ${estadoStock.clase}">${estadoStock.texto}</span></td>
             
             <td class="text-end pe-3">
                 <button class="btn btn-sm btn-outline-primary py-0 px-2 me-1" onclick="editarProducto(${p.id})"><i class="bi bi-pencil"></i></button>
@@ -147,10 +168,10 @@ function editarProducto(id) {
             ajustarPasoStockInventario();
             document.getElementById('categoria_id').value = p.categoria_id || '';
             document.getElementById('marca_id').value = p.marca_id || '';
-            document.getElementById('precio_compra').value = p.precio_compra;
-            document.getElementById('precio_venta').value = p.precio_venta;
-            document.getElementById('stock_actual').value = p.stock_actual;
-            document.getElementById('stock_minimo').value = p.stock_minimo;
+            document.getElementById('precio_compra').value = p.precio_compra ?? '';
+            document.getElementById('precio_venta').value = p.precio_venta ?? '';
+            document.getElementById('stock_actual').value = p.stock_actual ?? '';
+            document.getElementById('stock_minimo').value = p.stock_minimo ?? '';
             document.getElementById('ubicacion_estante').value = p.ubicacion_estante || ''; // <-- AGREGA ESTO
 
             // 3. Cambiamos el título del modal para avisar que es edición

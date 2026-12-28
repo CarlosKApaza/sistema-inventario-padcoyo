@@ -130,19 +130,19 @@
                     <div class="row g-3 mb-4">
                         <div class="col-md-3">
                             <label class="form-label fw-bold text-muted small mb-1">P. COMPRA (Bs)</label>
-                            <input type="number" step="0.01" class="form-control border-0 shadow-sm" name="precio_compra" id="precio_compra" required>
+                            <input type="number" step="0.01" class="form-control border-0 shadow-sm" name="precio_compra" id="precio_compra" min="0" placeholder="Por confirmar">
                         </div>
                         <div class="col-md-3">
                             <label class="form-label fw-bold text-muted small mb-1">P. VENTA (Bs)</label>
-                            <input type="number" step="0.01" class="form-control border-0 shadow-sm" name="precio_venta" id="precio_venta" required>
+                            <input type="number" step="0.01" class="form-control border-0 shadow-sm" name="precio_venta" id="precio_venta" min="0" placeholder="Por confirmar">
                         </div>
                         <div class="col-md-3">
                             <label class="form-label fw-bold text-muted small mb-1">STOCK ACTUAL</label>
-                            <input type="number" class="form-control border-0 shadow-sm" name="stock_actual" id="stock_actual" required>
+                            <input type="number" class="form-control border-0 shadow-sm" name="stock_actual" id="stock_actual" min="0" placeholder="Por inventariar">
                         </div>
                         <div class="col-md-3">
                             <label class="form-label fw-bold text-muted small mb-1">STOCK MÍN.</label>
-                            <input type="number" class="form-control border-0 shadow-sm" name="stock_minimo" id="stock_minimo" required>
+                            <input type="number" class="form-control border-0 shadow-sm" name="stock_minimo" id="stock_minimo" min="0" placeholder="Sin umbral">
                         </div>
                         <div class="mb-3">
                             <label for="ubicacion_estante" class="form-label fw-bold text-muted small mb-1">UBICACIÓN EN ESTANTE</label>

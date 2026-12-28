@@ -35,7 +35,7 @@ class ProductoController extends Controller
      */
     public function store(Request $request)
     {
-        if ($error = $this->validarExistencias($request)) {
+        if ($error = $this->validarDatosComerciales($request)) {
             return response()->json(['status' => 'error', 'mensaje' => $error], 422);
         }
 
@@ -53,10 +53,11 @@ class ProductoController extends Controller
                 'codigo' => $request->codigo,
                 'nombre' => $request->nombre,
                 'unidad_medida' => $request->unidad_medida,
-                'precio_compra' => $request->precio_compra,
-                'precio_venta' => $request->precio_venta,
-                'stock_actual' => $request->stock_actual,
-                'stock_minimo' => $request->stock_minimo,
+                'descripcion' => $request->descripcion,
+                'precio_compra' => $this->datoComercial($request->input('precio_compra')),
+                'precio_venta' => $this->datoComercial($request->input('precio_venta')),
+                'stock_actual' => $this->datoComercial($request->input('stock_actual')),
+                'stock_minimo' => $this->datoComercial($request->input('stock_minimo')),
                 'ubicacion_estante' => $request->ubicacion_estante, 
                 'categoria_id' => $request->categoria_id,
                 'marca_id' => $request->marca_id,
@@ -106,13 +107,16 @@ class ProductoController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        if ($error = $this->validarExistencias($request)) {
+        $producto = Producto::find($id);
+        if (!$producto) {
+            return response()->json(['status' => 'error', 'mensaje' => 'Producto no encontrado'], 404);
+        }
+
+        if ($error = $this->validarDatosComerciales($request, $producto)) {
             return response()->json(['status' => 'error', 'mensaje' => $error], 422);
         }
 
         try {
-            // buscamos el producto manualmente
-            $producto = Producto::findOrFail($id);
 
             // Si subió una nueva foto, la procesamos y reemplazamos
             if ($request->hasFile('imagen')) {
@@ -124,19 +128,18 @@ class ProductoController extends Controller
                 $producto->imagen = $rutaImagen;
             }
 
-            // Actualizamos los datos generales
-            $producto->update([
-                'codigo' => $request->codigo,
-                'nombre' => $request->nombre,
-                'unidad_medida' => $request->unidad_medida,
-                'precio_compra' => $request->precio_compra,
-                'precio_venta' => $request->precio_venta,
-                'stock_actual' => $request->stock_actual,
-                'stock_minimo' => $request->stock_minimo,
-                'ubicacion_estante' => $request->ubicacion_estante,
-                'categoria_id' => $request->categoria_id,
-                'marca_id' => $request->marca_id,
+            // Omitir un campo conserva el dato anterior; enviarlo vacío
+            // explícitamente lo deja pendiente de confirmar.
+            $datos = $request->only([
+                'codigo', 'nombre', 'unidad_medida', 'descripcion',
+                'ubicacion_estante', 'categoria_id', 'marca_id',
             ]);
+            foreach (['precio_compra', 'precio_venta', 'stock_actual', 'stock_minimo'] as $campo) {
+                if (array_key_exists($campo, $request->all())) {
+                    $datos[$campo] = $this->datoComercial($request->input($campo));
+                }
+            }
+            $producto->fill($datos)->save();
 
             return response()->json([
                 'status' => 'ok',
@@ -151,14 +154,31 @@ class ProductoController extends Controller
         }
     }
 
-    private function validarExistencias(Request $request): ?string
+    private function datoComercial(mixed $valor): mixed
     {
-        $texto = $request->input('unidad_medida');
+        return is_string($valor) ? (trim($valor) === '' ? null : trim($valor)) : $valor;
+    }
+
+    private function validarDatosComerciales(Request $request, ?Producto $producto = null): ?string
+    {
+        $datos = $request->all();
+        $texto = array_key_exists('unidad_medida', $datos)
+            ? $datos['unidad_medida'] : ($producto?->unidad_medida ?? 'Unidad');
         $codigo = is_string($texto) ? UnidadMedida::codigoDesdeTexto($texto) : null;
         $decimales = (int) (UnidadMedida::where('codigo', $codigo)->value('decimales') ?? 0);
-        foreach (['stock_actual', 'stock_minimo'] as $campo) {
-            if (CantidadComercial::milesimas($request->input($campo), $decimales) === null) {
-                return 'El campo '.$campo.' debe ser no negativo y compatible con la unidad ('.$decimales.' decimales).';
+
+        foreach (['stock_actual', 'stock_minimo', 'precio_compra', 'precio_venta'] as $campo) {
+            $valor = $this->datoComercial(array_key_exists($campo, $datos)
+                ? $datos[$campo] : $producto?->{$campo});
+            if ($valor === null) {
+                continue;
+            }
+            if (str_starts_with($campo, 'stock_')) {
+                if (CantidadComercial::milesimas($valor, $decimales) === null) {
+                    return 'El campo '.$campo.' debe ser no negativo y compatible con la unidad ('.$decimales.' decimales), o quedar vacío.';
+                }
+            } elseif (CantidadComercial::centavos($valor) === null) {
+                return 'El campo '.$campo.' debe ser un importe no negativo de hasta dos decimales, o quedar vacío.';
             }
         }
         return null;
