@@ -35,3 +35,12 @@ Migraciones de familias en lote 6 ejecutadas en MariaDB. FamiliaSeeder ejecutado
 - Precisión propuesta: 3 decimales KG, M, M3; 0 PZA, PAR, BL, BR, RLL, CJ, JGO, GI (galón tratado como presentación completa, pendiente validar). No habilitar ventas fraccionarias hasta adaptar esquema, validación, POS y cotizaciones conjuntamente. No convertir cajas a m² en esta iteración.
 - Validación local: php artisan migrate; php artisan db:seed --class=UnidadMedidaSeeder; php artisan test --filter=UnidadesInventarioTest; php artisan migrate:status. Revisar productos sin FK y el POS. No ejecutar DatabaseSeeder. Pruebas nuevas pendientes de ejecución; confirmar en MariaDB. El seeder requiere migraciones 2.2 previas.
 - Siguiente: adaptar cantidades y precios pendientes de extremo a extremo. No desplegar el código nuevo con esquema anterior.
+
+## Validación local 2.2
+El usuario aplicó las 14 migraciones y UnidadMedidaSeeder. UnidadesInventarioTest: 4 pruebas, 35 aserciones; acumulado 10 pruebas y 54 aserciones (SQLite). Conteos reales aún no consultados.
+
+## Implementación 2.3 — Cantidades fraccionarias
+- DECIMAL(13,3) para stock_actual, stock_minimo y cantidad en cotizaciones; mantiene valores existentes. Rollback bloqueado para evitar truncamiento. No cambia precios ni convierte ceros a NULL todavía.
+- CantidadComercial usa milésimas enteras, valida precisión por unidad y calcula centavos con redondeo por línea. POS utiliza precisión expuesta por API, mantiene clic rápido de una unidad (o saldo fraccionario menor), controles +/- de una unidad y entrada decimal manual. Sin cambios de diseño.
+- Inventario valida stocks por unidad en servidor y ajusta paso del formulario; desconocidos conservan comportamiento entero. Las cotizaciones verifican producto, stock, cantidad y precio vigente; recalculan snapshots y total; no reservan ni descuentan existencias. Folio con sufijo aleatorio para evitar colisiones. Descuento en cotizaciones, vencimiento discrepante, autorización y edición local de impresión quedan pendientes. No habilita cobros.
+- Pruebas nuevas: CantidadComercialTest, CantidadesInventarioTest (SQLite), tests/js/cantidades-pos.test.cjs (Node). Pendientes de ejecución y pruebas visuales/MariaDB. Ejecutar migración antes de abrir el sistema. Probar con clavos KG de ejemplo y una bolsa indivisible. No subir datos privados.

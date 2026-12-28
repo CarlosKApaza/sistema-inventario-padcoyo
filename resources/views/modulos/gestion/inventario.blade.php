@@ -82,7 +82,7 @@
                         <div class="mb-3">
                             <label for="unidad_medida" class="form-label fw-bold text-muted small mb-1">UNIDAD DE MEDIDA</label>
 
-                            <select name="unidad_medida" id="unidad_medida" class="form-select border-0 shadow-sm" required>
+                            <select name="unidad_medida" id="unidad_medida" onchange="ajustarPasoStockInventario()" class="form-select border-0 shadow-sm" required>
                                 <option value="" disabled selected>Seleccione una unidad...</option>
                                 <option value="PZA">Pieza (PZA)</option>
                                 <option value="KG">Kilogramo (KG)</option>
@@ -93,6 +93,10 @@
                                 <option value="GI">Galón (GI)</option>
                                 <option value="BR">Barra (BR)</option>
                                 <option value="ROLLO">Rollo</option>
+                                <option value="M">Metro lineal (M)</option>
+                                <option value="RLL">Rollo (RLL)</option>
+                                <option value="PAR">Par (PAR)</option>
+                                <option value="JGO">Juego (JGO)</option>
                             </select>
                         </div>
 

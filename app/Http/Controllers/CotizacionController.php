@@ -2,70 +2,103 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Cotizacion;
+use App\Models\CotizacionDetalle;
+use App\Models\Producto;
+use App\Support\CantidadComercial;
 use Illuminate\Http\Request;
-use App\Models\Cotizacion;          // Modelo de la tabla principal
-use App\Models\CotizacionDetalle;   // Modelo de la tabla de productos
-use Illuminate\Support\Facades\DB;  // El truco Senior para transacciones seguras
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class CotizacionController extends Controller
 {
     public function guardar(Request $request)
     {
         try {
-            // transaccion
-            DB::beginTransaction();
+            $datos = $request->validate([
+                'nombre_cliente' => ['required', 'string', 'max:255'],
+                'contacto_cliente' => ['nullable', 'string', 'max:255'],
+                'carrito' => ['required', 'array', 'min:1', 'max:1000'],
+                'carrito.*.id' => ['required', 'integer', 'min:1', 'distinct'],
+                'carrito.*.cantidad' => ['required', 'numeric', 'gt:0'],
+                'carrito.*.precio' => ['required', 'numeric', 'gt:0'],
+            ]);
 
-            // 1 Guardar los datos del cliente (tabla cotizaciones)
-            $cotizacion = new Cotizacion();
-            $cotizacion->numero_cotizacion = 'COT-' . date('Ymd-His'); // Ej: COT-20260710-181500
-            $cotizacion->nombre_cliente = $request->nombre_cliente;
-            $cotizacion->contacto_cliente = $request->contacto_cliente;
-            $cotizacion->total_neto = $request->total_neto;
-            
-            $cotizacion->fecha_emision = now();
-            $cotizacion->fecha_vencimiento = now()->addDays(15);
-            $cotizacion->save();
+            $cotizacion = DB::transaction(function () use ($datos) {
+                $detalles = [];
+                $total = 0;
+                $productos = Producto::with('unidadNormalizada')
+                    ->whereIn('id', array_column($datos['carrito'], 'id'))->get()->keyBy('id');
 
-            // 2. Guardar los productos del carrito (tabla cotizacion_detalles)
-            foreach ($request->carrito as $item) {
-                $detalle = new CotizacionDetalle();
-                $detalle->cotizacion_id = $cotizacion->id; // el puente que los une
-                $detalle->producto_id = $item['id'];
-                $detalle->codigo_producto = $item['codigo'];
-                $detalle->nombre_producto = $item['nombre'];
-                $detalle->cantidad = $item['cantidad'];
-                $detalle->precio_unitario = $item['precio'];
-                $detalle->subtotal = $item['cantidad'] * $item['precio'];
-                $detalle->save();
-            }
+                foreach ($datos['carrito'] as $item) {
+                    $producto = $productos->get($item['id']);
+                    if (!$producto) {
+                        throw ValidationException::withMessages(['carrito' => 'Producto no encontrado.']);
+                    }
 
-            // si llegamos aqui sin errores. guardamos todo en mysql
-            DB::commit();
+                    $decimales = $producto->unidadNormalizada?->decimales ?? 0;
+                    $cantidad = CantidadComercial::milesimas($item['cantidad'], $decimales);
+                    $stock = CantidadComercial::milesimas($producto->stock_actual, $decimales);
+                    $precio = CantidadComercial::centavos($producto->precio_venta);
+                    $precioEnviado = CantidadComercial::centavos($item['precio']);
+
+                    if ($cantidad === null || $cantidad === 0 || $stock === null || $cantidad > $stock) {
+                        throw ValidationException::withMessages(['carrito' => 'Cantidad o stock inválido: '.$producto->nombre]);
+                    }
+                    if ($precio === null || $precio === 0 || $precio !== $precioEnviado) {
+                        throw ValidationException::withMessages(['carrito' => 'Precio por confirmar o actualizado: '.$producto->nombre.'. Recarga el catálogo.']);
+                    }
+                    $subtotal = CantidadComercial::subtotalCentavos($precio, $cantidad);
+                    if ($subtotal === null || $total + $subtotal > CantidadComercial::MAX_CENTAVOS) {
+                        throw ValidationException::withMessages(['carrito' => 'La cotización supera el importe máximo permitido.']);
+                    }
+                    $total += $subtotal;
+                    $detalles[] = [
+                        'producto_id' => $producto->id,
+                        'codigo_producto' => $producto->codigo,
+                        'nombre_producto' => $producto->nombre,
+                        'cantidad' => $cantidad / 1000,
+                        'precio_unitario' => $precio / 100,
+                        'subtotal' => $subtotal / 100,
+                    ];
+                }
+
+                $cotizacion = new Cotizacion();
+                $cotizacion->numero_cotizacion = 'COT-'.date('Ymd-His').'-'.bin2hex(random_bytes(3));
+                $cotizacion->nombre_cliente = $datos['nombre_cliente'];
+                $cotizacion->contacto_cliente = $datos['contacto_cliente'] ?? null;
+                $cotizacion->total_neto = $total / 100;
+                $cotizacion->fecha_emision = now();
+                $cotizacion->fecha_vencimiento = now()->addDays(15);
+                $cotizacion->save();
+
+                foreach ($detalles as $datosDetalle) {
+                    $detalle = new CotizacionDetalle();
+                    $detalle->cotizacion_id = $cotizacion->id;
+                    $detalle->forceFill($datosDetalle)->save();
+                }
+                return $cotizacion;
+            });
 
             return response()->json([
                 'success' => true,
                 'mensaje' => 'Cotizacion guardada exitosamente',
-                'numero_cotizacion' => $cotizacion->numero_cotizacion
+                'numero_cotizacion' => $cotizacion->numero_cotizacion,
             ]);
+        } catch (ValidationException $e) {
+            return response()->json(['success' => false, 'error' => collect($e->errors())->flatten()->first()], 422);
         } catch (\Exception $e) {
-            // Si algo falla a la mitad, cancelamos todo para no ensuciar la base de datos
-            DB::rollBack();
-            return response()->json([
-                'success' => false,
-                'error' => $e->getMessage()
-            ], 500);
+            report($e);
+            return response()->json(['success' => false, 'error' => 'No se pudo guardar la cotización.'], 500);
         }
     }
 
     public function obtenerDetalle($id)
     {
-        // El 'with' hace la magia: trae la cabecera Y todos sus productos (detalles)
-        $cotizacion = \App\Models\Cotizacion::with('detalles')->find($id);
-
+        $cotizacion = Cotizacion::with('detalles')->find($id);
         if (!$cotizacion) {
             return response()->json(['success' => false, 'mensaje' => 'Cotización no encontrada'], 404);
         }
-
         return response()->json(['success' => true, 'cotizacion' => $cotizacion]);
     }
 }

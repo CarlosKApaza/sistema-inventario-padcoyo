@@ -147,11 +147,45 @@ function obtenerProductoPOS(id) {
     return datosProductosGlobal?.find(producto => String(producto.id) === String(id));
 }
 
+// Cantidades en milésimas para evitar residuos de coma flotante.
+function pasoCantidadPOS(producto) {
+    const precision = Number(producto?.unidad_normalizada?.decimales ?? 0);
+    return [0, 1, 2, 3].includes(precision) ? 10 ** -precision : 1;
+}
+
+function milesimasPOS(valor) {
+    if (valor === null || valor === undefined || String(valor).trim() === '') return null;
+    const n = Number(valor);
+    const m = Math.round(n * 1000);
+    return Number.isSafeInteger(m) && m >= 0 && m <= 9999999999999
+        && Math.abs(n - m / 1000) < 0.000000001 ? m : null;
+}
+
+function cantidadValidaPOS(producto, valor) {
+    const m = milesimasPOS(valor);
+    return m !== null && m > 0 && m % Math.round(pasoCantidadPOS(producto) * 1000) === 0;
+}
+
+function sumarCantidadPOS(a, b) {
+    return (Math.round(a * 1000) + Math.round(b * 1000)) / 1000;
+}
+
+function configurarEntradaCantidadPOS(entrada, producto) {
+    const paso = pasoCantidadPOS(producto);
+    entrada.min = paso;
+    entrada.step = paso;
+    entrada.inputMode = paso === 1 ? 'numeric' : 'decimal';
+}
+
+function subtotalCentavosPOS(precio, cantidad) {
+    return Math.round(Math.round(precio * 100) * Math.round(cantidad * 1000) / 1000);
+}
+
 function stockProductoPOS(producto) {
     const stock = producto?.stock_actual;
     if (stock === null || stock === undefined || stock === '') return null;
     const numero = Number(stock);
-    return Number.isFinite(numero) && numero >= 0 ? Math.floor(numero) : null;
+    return milesimasPOS(numero) !== null && (numero === 0 || cantidadValidaPOS(producto, numero)) ? numero : null;
 }
 
 function precioProductoPOS(producto) {
@@ -165,7 +199,7 @@ function cantidadEnCarritoPOS(id) {
 
 function cantidadDisponiblePOS(producto) {
     const stock = stockProductoPOS(producto);
-    return stock === null ? 0 : Math.max(0, stock - cantidadEnCarritoPOS(producto.id));
+    return stock === null ? 0 : Math.max(0, sumarCantidadPOS(stock, -cantidadEnCarritoPOS(producto.id)));
 }
 
 function escaparPOS(texto) {
@@ -219,18 +253,21 @@ function sincronizarTarjetasPOS() {
 
         tarjeta.classList.toggle('producto-no-disponible', !habilitado);
         accesoRapido.disabled = !habilitado;
-        accesoRapido.title = habilitado ? 'Agregar una unidad al carrito'
+        accesoRapido.title = habilitado ? 'Agregar ' + formatearNumero(Math.min(1, disponible)) + ' al carrito'
             : precioProductoPOS(producto) === null ? 'Precio por confirmar'
             : 'No hay más existencias disponibles para este borrador';
 
+        configurarEntradaCantidadPOS(entrada, producto);
         entrada.max = disponible;
         entrada.disabled = !habilitado;
-        entrada.value = habilitado
-            ? Math.min(disponible, Math.max(1, Number.parseInt(entrada.value, 10) || 1))
-            : 0;
-        menos.disabled = !habilitado || Number(entrada.value) <= 1;
+        if (!habilitado) entrada.value = 0;
+        else if (Number(entrada.value) === 0 && entrada.value !== '') entrada.value = Math.min(1, disponible);
+        else if (cantidadValidaPOS(producto, entrada.value) && Number(entrada.value) > disponible) entrada.value = disponible;
+        const valido = cantidadValidaPOS(producto, entrada.value) && Number(entrada.value) <= disponible;
+        entrada.setAttribute('aria-invalid', String(habilitado && !valido));
+        menos.disabled = !habilitado || Number(entrada.value) <= pasoCantidadPOS(producto);
         mas.disabled = !habilitado || Number(entrada.value) >= disponible;
-        agregar.disabled = !habilitado;
+        agregar.disabled = !habilitado || !valido;
         agregar.title = habilitado ? 'Agregar al carrito'
             : precioProductoPOS(producto) === null ? 'Precio por confirmar'
             : 'No hay más existencias disponibles para este borrador';
@@ -240,7 +277,9 @@ function sincronizarTarjetasPOS() {
 function cambiarCantidadTarjeta(id, cambio) {
     const entrada = document.getElementById('cantidad-producto-' + id);
     if (!entrada || entrada.disabled) return;
-    entrada.value = (Number.parseInt(entrada.value, 10) || 1) + cambio;
+    const producto = obtenerProductoPOS(id);
+    const base = cantidadValidaPOS(producto, entrada.value) ? Number(entrada.value) : Math.min(1, cantidadDisponiblePOS(producto));
+    entrada.value = Math.min(cantidadDisponiblePOS(producto), Math.max(pasoCantidadPOS(producto), sumarCantidadPOS(base, cambio)));
     sincronizarTarjetasPOS();
 }
 
@@ -264,7 +303,10 @@ function manejarClickTarjetaPOS(evento) {
     const control = evento.target.closest('button, input, select, textarea, a, label, .producto-cantidad');
     if (control && !control.matches('.producto-media')) return;
 
-    agregarAlCarrito(Number(tarjeta.dataset.productoId), 1);
+    const producto = obtenerProductoPOS(tarjeta.dataset.productoId);
+    if (producto && cantidadDisponiblePOS(producto) > 0) {
+        agregarAlCarrito(producto.id, Math.min(1, cantidadDisponiblePOS(producto)));
+    }
 }
 
 // Un solo listener por catálogo; permanece al cambiar filtros o búsquedas.
@@ -335,11 +377,12 @@ function actualizarCantidadModal() {
     const precioValido = precioProductoPOS(producto) !== null;
     const habilitado = disponible > 0 && precioValido;
     const cantidad = Number(entrada.value);
-    const valido = habilitado && Number.isSafeInteger(cantidad) && cantidad >= 1 && cantidad <= disponible;
+    const valido = habilitado && cantidadValidaPOS(producto, entrada.value) && cantidad <= disponible;
 
+    configurarEntradaCantidadPOS(entrada, producto);
     entrada.max = disponible;
     entrada.disabled = !habilitado;
-    document.getElementById('detalle-menos').disabled = !habilitado || cantidad <= 1;
+    document.getElementById('detalle-menos').disabled = !habilitado || cantidad <= pasoCantidadPOS(producto);
     document.getElementById('detalle-mas').disabled = !habilitado || cantidad >= disponible;
     document.getElementById('btn-detalle-agregar').disabled = !valido;
 
@@ -353,7 +396,7 @@ function actualizarCantidadModal() {
 
     const error = document.getElementById('detalle-error');
     error.textContent = habilitado && !valido
-        ? 'Ingresa una cantidad entera entre 1 y ' + formatearNumero(disponible) + '.'
+        ? 'Ingresa una cantidad válida (paso ' + formatearNumero(pasoCantidadPOS(producto)) + ', máximo ' + formatearNumero(disponible) + ').'
         : '';
     error.hidden = !error.textContent;
     entrada.setAttribute('aria-invalid', String(habilitado && !valido));
@@ -368,8 +411,8 @@ function ajustarContadorModal(cambio) {
     const producto = obtenerProductoPOS(modal.dataset.productoId);
     const disponible = producto ? cantidadDisponiblePOS(producto) : 0;
     const actual = Number(entrada.value);
-    const base = Number.isSafeInteger(actual) ? actual : 1;
-    entrada.value = Math.min(disponible, Math.max(1, base + cambio));
+    const base = cantidadValidaPOS(producto, actual) ? actual : Math.min(1, disponible);
+    entrada.value = Math.min(disponible, Math.max(pasoCantidadPOS(producto), sumarCantidadPOS(base, cambio)));
     actualizarCantidadModal();
 }
 
@@ -383,7 +426,7 @@ function verDetallesProducto(id) {
     const precio = precioProductoPOS(producto);
     const stock = stockProductoPOS(producto);
     const unidad = producto.unidad_medida || 'und.';
-    entrada.value = cantidadDisponiblePOS(producto) > 0 && precio !== null ? 1 : 0;
+    entrada.value = precio !== null ? Math.min(1, cantidadDisponiblePOS(producto)) : 0;
 
     const imagen = document.getElementById('detalle-img');
     imagen.alt = producto.nombre || 'Producto';

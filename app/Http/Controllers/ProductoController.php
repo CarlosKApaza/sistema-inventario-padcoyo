@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Producto;
+use App\Models\UnidadMedida;
+use App\Support\CantidadComercial;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -16,7 +18,7 @@ class ProductoController extends Controller
         // traemos todos los productos de la base de datos
         //$productos = Producto::all();
 
-        $productos = Producto::with(['categoria', 'marca'])->get();
+        $productos = Producto::with(['categoria', 'marca', 'unidadNormalizada'])->get();
         return response()->json($productos);
     }
 
@@ -33,6 +35,10 @@ class ProductoController extends Controller
      */
     public function store(Request $request)
     {
+        if ($error = $this->validarExistencias($request)) {
+            return response()->json(['status' => 'error', 'mensaje' => $error], 422);
+        }
+
         try {
             $rutaImagen = null;
 
@@ -77,7 +83,7 @@ class ProductoController extends Controller
     public function show(string $id)
     {
         // buscamos un prodcuto especifico por su id y devolvemos un json, $producto es objeto que contiene el json
-        $producto = Producto::find($id);
+        $producto = Producto::with('unidadNormalizada')->find($id);
 
         if($producto){
             return response()->json($producto);
@@ -100,6 +106,10 @@ class ProductoController extends Controller
      */
     public function update(Request $request, string $id)
     {
+        if ($error = $this->validarExistencias($request)) {
+            return response()->json(['status' => 'error', 'mensaje' => $error], 422);
+        }
+
         try {
             // buscamos el producto manualmente
             $producto = Producto::findOrFail($id);
@@ -139,6 +149,19 @@ class ProductoController extends Controller
                 'mensaje' => 'Error al actualizar: ' . $e->getMessage()
             ], 500);
         }
+    }
+
+    private function validarExistencias(Request $request): ?string
+    {
+        $texto = $request->input('unidad_medida');
+        $codigo = is_string($texto) ? UnidadMedida::codigoDesdeTexto($texto) : null;
+        $decimales = (int) (UnidadMedida::where('codigo', $codigo)->value('decimales') ?? 0);
+        foreach (['stock_actual', 'stock_minimo'] as $campo) {
+            if (CantidadComercial::milesimas($request->input($campo), $decimales) === null) {
+                return 'El campo '.$campo.' debe ser no negativo y compatible con la unidad ('.$decimales.' decimales).';
+            }
+        }
+        return null;
     }
 
     /**

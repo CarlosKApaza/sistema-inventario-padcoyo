@@ -32,7 +32,7 @@ function renderizarTablaInventario(productos, tbody) {
             ? `<img src="/storage/${p.imagen}" width="40" height="40" class="rounded object-fit-cover">`
             : `<div class="bg-light border rounded d-flex align-items-center justify-content-center text-muted" style="width:40px; height:40px;"><i class="bi bi-image"></i></div>`;
 
-        let badgeStock = p.stock_actual <= p.stock_minimo ? 'bg-danger' : 'bg-success';
+        let badgeStock = Number(p.stock_actual) <= Number(p.stock_minimo) ? 'bg-danger' : 'bg-success';
 
         tbody.innerHTML += `
         <tr>
@@ -45,7 +45,7 @@ function renderizarTablaInventario(productos, tbody) {
             <td class="text-muted small fw-semibold">${p.ubicacion_estante || '<span class="text-danger opacity-50">Sin asignar</span>'}</td>
             <td class="fw-semibold">Bs. ${p.precio_compra}</td>
             <td class="fw-bold" style="color: #7C6FE0;">Bs. ${p.precio_venta}</td>
-            <td><span class="badge ${badgeStock}">${p.stock_actual}</span></td>
+            <td><span class="badge ${badgeStock}">${Number(p.stock_actual)}</span></td>
             
             <td class="text-end pe-3">
                 <button class="btn btn-sm btn-outline-primary py-0 px-2 me-1" onclick="editarProducto(${p.id})"><i class="bi bi-pencil"></i></button>
@@ -60,6 +60,7 @@ function renderizarTablaInventario(productos, tbody) {
 function abrirModalProducto() {
     document.getElementById('formProducto').reset();
     document.getElementById('producto_id').value = '';
+    ajustarPasoStockInventario();
 
     // Resetea la vista previa a la imagen por defecto
     document.getElementById('vista-previa-img').src = '/img/sin-foto.png';
@@ -77,6 +78,8 @@ function guardarProducto(e) {
     e.preventDefault();
 
     const form = document.getElementById('formProducto');
+    ajustarPasoStockInventario();
+    if (!form.reportValidity()) return;
     const formData = new FormData(form);
     const idProducto = document.getElementById('producto_id').value;
 
@@ -137,7 +140,11 @@ function editarProducto(id) {
             document.getElementById('nombre').value = p.nombre;
             document.getElementById('codigo').value = p.codigo;
             // 🔥 AQUÍ RELLENAMOS LA UNIDAD DE MEDIDA AL EDITAR
-            document.getElementById('unidad_medida').value = p.unidad_medida || 'PZA';
+            const unidad = document.getElementById('unidad_medida');
+            const textoUnidad = p.unidad_medida || 'PZA';
+            if (![...unidad.options].some(o => o.value === textoUnidad)) unidad.add(new Option(textoUnidad, textoUnidad));
+            unidad.value = textoUnidad;
+            ajustarPasoStockInventario();
             document.getElementById('categoria_id').value = p.categoria_id || '';
             document.getElementById('marca_id').value = p.marca_id || '';
             document.getElementById('precio_compra').value = p.precio_compra;
@@ -202,4 +209,15 @@ function filtrarInventarioContexto(){
   const filtrados=datosProductosGlobal.filter(p=>normalizarConsulta([p.nombre,p.codigo,p.marca?.nombre,p.categoria?.nombre].join(' ')).includes(q));
   renderizarTablaInventario(filtrados,tbody);
   if(!filtrados.length)tbody.innerHTML='<tr><td colspan="11" class="text-center text-muted py-4">No encontramos productos.</td></tr>';
+}
+
+// Los campos de stock admiten fracciones solo en las unidades de medida divisibles.
+function ajustarPasoStockInventario() {
+    const unidad = document.getElementById('unidad_medida');
+    if (!unidad) return;
+    const paso = ['KG', 'M', 'ML', 'M3'].includes(unidad.value.trim().toUpperCase()) ? '0.001' : '1';
+    for (const id of ['stock_actual', 'stock_minimo']) {
+        const entrada = document.getElementById(id);
+        if (entrada) { entrada.step = paso; entrada.min = '0'; }
+    }
 }

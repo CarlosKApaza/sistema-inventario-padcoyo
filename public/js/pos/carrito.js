@@ -12,8 +12,8 @@ function validarCantidadCarrito(producto, cantidad) {
         mostrarMensajeCarrito('El producto no tiene un precio válido. Confirma el precio en inventario.');
         return false;
     }
-    if (!Number.isSafeInteger(cantidad) || cantidad < 1) {
-        mostrarMensajeCarrito('Ingresa una cantidad entera mayor que cero.');
+    if (!cantidadValidaPOS(producto, cantidad)) {
+        mostrarMensajeCarrito('Ingresa una cantidad positiva compatible con la unidad del producto.');
         return false;
     }
     const stock = stockProductoPOS(producto);
@@ -27,8 +27,8 @@ function validarCantidadCarrito(producto, cantidad) {
 function agregarAlCarrito(id, cantidadAñadir = 1) {
     const producto = obtenerProductoPOS(id);
     const cantidad = Number(cantidadAñadir);
-    if (!Number.isSafeInteger(cantidad) || cantidad < 1) {
-        mostrarMensajeCarrito('Ingresa una cantidad entera mayor que cero.');
+    if (!cantidadValidaPOS(producto, cantidad)) {
+        mostrarMensajeCarrito('Ingresa una cantidad positiva compatible con la unidad del producto.');
         return false;
     }
     if (!producto) {
@@ -36,7 +36,7 @@ function agregarAlCarrito(id, cantidadAñadir = 1) {
         return false;
     }
     const existente = carrito.find(item => String(item.id) === String(id));
-    const total = (existente?.cantidad || 0) + cantidad;
+    const total = sumarCantidadPOS(existente?.cantidad || 0, cantidad);
     if (!validarCantidadCarrito(producto, total)) return false;
 
     if (existente) {
@@ -59,7 +59,7 @@ function agregarAlCarrito(id, cantidadAñadir = 1) {
 function cambiarCantidad(id, cambio) {
     const item = carrito.find(producto => String(producto.id) === String(id));
     if (!item) return;
-    const cantidad = item.cantidad + cambio;
+    const cantidad = sumarCantidadPOS(item.cantidad, cambio);
     if (cantidad <= 0) {
         eliminarDelCarrito(id);
         return;
@@ -126,7 +126,7 @@ function actualizarFilaCarrito(fila, item) {
     fila.querySelector('.cart-product-name').textContent = item.nombre;
     fila.querySelector('.cart-product-code').textContent = item.codigo || 'Sin código';
     fila.querySelector('.cart-product-unit-price').textContent = 'Bs. ' + formatearMoneda(item.precio) + ' c/u';
-    fila.querySelector('.cart-product-subtotal').textContent = 'Bs. ' + formatearMoneda(item.precio * item.cantidad);
+    fila.querySelector('.cart-product-subtotal').textContent = 'Bs. ' + formatearMoneda(subtotalCentavosPOS(item.precio, item.cantidad) / 100);
 
     const entrada = fila.querySelector('[data-cart-action="quantity"]');
     const mas = fila.querySelector('[data-cart-action="plus"]');
@@ -134,13 +134,14 @@ function actualizarFilaCarrito(fila, item) {
     const eliminar = fila.querySelector('[data-cart-action="remove"]');
     const stock = stockProductoPOS(producto);
 
+    configurarEntradaCantidadPOS(entrada, producto);
     if (entrada.value !== String(item.cantidad)) entrada.value = item.cantidad;
     if (stock === null) entrada.removeAttribute('max');
     else entrada.max = stock;
 
     mas.disabled = stock === null || item.cantidad >= stock || precioProductoPOS(producto) === null;
     mas.title = mas.disabled ? 'Sin más existencias disponibles o precio por confirmar' : 'Aumentar cantidad';
-    menos.title = item.cantidad === 1 ? 'Quitar producto del carrito' : 'Disminuir cantidad';
+    menos.title = item.cantidad <= 1 ? 'Quitar producto del carrito' : 'Disminuir cantidad';
     entrada.setAttribute('aria-label', 'Cantidad de ' + item.nombre);
     menos.setAttribute('aria-label', menos.title + ': ' + item.nombre);
     mas.setAttribute('aria-label', 'Aumentar cantidad de ' + item.nombre);
@@ -158,7 +159,7 @@ const resumenCarritoPOS = {
 
 function calcularResumenCarrito(items, tipo, valor) {
     // Los importes monetarios se calculan en centavos.
-    const subtotal = items.reduce((total, item) => total + Math.round(item.precio * 100) * item.cantidad, 0);
+    const subtotal = items.reduce((total, item) => total + subtotalCentavosPOS(item.precio, item.cantidad), 0);
     const numero = Number(valor);
     const limite = tipo === 'porcentaje' ? 100 : subtotal / 100;
     const normalizado = Number.isFinite(numero) ? Math.round(Math.min(limite, Math.max(0, numero)) * 100) / 100 : 0;

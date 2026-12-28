@@ -35,7 +35,8 @@ function procesarGenerarCotizacion() {
     const modalInstancia = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalCotizacionCliente'));
     modalInstancia.hide();
 
-    let totalNeto = carrito.reduce((sum, item) => sum + (item.precio * item.cantidad), 0);
+    const items = carrito.map(item => ({...item}));
+    let totalNeto = items.reduce((sum, item) => sum + subtotalCentavosPOS(item.precio, item.cantidad), 0) / 100;
 
     // ==========================================
     // 1. PREPARAMOS LOS DATOS Y LOS ENVIAMOS A LARAVEL
@@ -44,7 +45,7 @@ function procesarGenerarCotizacion() {
         nombre_cliente: nombreCliente,
         contacto_cliente: contactoCliente,
         total_neto: totalNeto,
-        carrito: carrito.map(item => ({
+        carrito: items.map(item => ({
             id: item.id,
             codigo: item.codigo,
             nombre: item.nombre,
@@ -76,8 +77,8 @@ function procesarGenerarCotizacion() {
             const nroCotizacion = data.numero_cotizacion; 
 
             let filasProductosHTML = "";
-            carrito.forEach((item, index) => {
-                let subtotal = item.precio * item.cantidad;
+            items.forEach((item, index) => {
+                let subtotal = subtotalCentavosPOS(item.precio, item.cantidad) / 100;
                 filasProductosHTML += `
                     <tr class="producto-fila" style="border-bottom: 1px solid #ddd; ${index % 2 === 0 ? '' : 'background-color: #f9f9f9;'}">
                         <td class="celda-cantidad" contenteditable="true" style="padding: 10px; font-size: 10pt; font-weight: bold; text-align: center; background-color: #fffde7;">${item.cantidad}</td>
@@ -204,7 +205,7 @@ function procesarGenerarCotizacion() {
                                 document.querySelectorAll('.producto-fila').forEach(fila => {
                                     let cantidad = parseFloat(fila.querySelector('.celda-cantidad').innerText.replace(/,/g, '')) || 0;
                                     let precio = parseFloat(fila.querySelector('.celda-precio').innerText.replace(/,/g, '')) || 0;
-                                    let importe = cantidad * precio;
+                                    let importe = Math.round(Math.round(precio * 100) * Math.round(cantidad * 1000) / 1000) / 100;
                                     totalGeneral += importe;
                                     fila.querySelector('.celda-importe').innerText = importe.toFixed(2);
                                 });
@@ -257,7 +258,7 @@ window.verCotizacion = function(id) {
                 cot.detalles.forEach(item => {
                     htmlResumen += `
                         <tr>
-                            <td class="fw-bold">${item.cantidad}</td>
+                            <td class="fw-bold">${Number(item.cantidad)}</td>
                             <td class="text-start">${item.nombre_producto}</td>
                             <td>Bs. ${parseFloat(item.precio_unitario).toFixed(2)}</td>
                             <td class="fw-semibold text-success">Bs. ${parseFloat(item.subtotal).toFixed(2)}</td>
@@ -439,7 +440,7 @@ function renderizarPDFInteractiva(cotizacion) {
                         document.querySelectorAll('.producto-fila').forEach(fila => {
                             let cantidad = parseFloat(fila.querySelector('.celda-cantidad').innerText.replace(/,/g, '')) || 0;
                             let precio = parseFloat(fila.querySelector('.celda-precio').innerText.replace(/,/g, '')) || 0;
-                            let importe = cantidad * precio;
+                            let importe = Math.round(Math.round(precio * 100) * Math.round(cantidad * 1000) / 1000) / 100;
                             totalGeneral += importe;
                             fila.querySelector('.celda-importe').innerText = importe.toFixed(2);
                         });
