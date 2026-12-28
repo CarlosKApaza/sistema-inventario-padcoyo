@@ -65,10 +65,6 @@ function procesarGenerarCotizacion() {
     .then(data => {
         if (data.success) {
             console.log("¡Cotización guardada en BD exitosamente!", data.numero_cotizacion);
-
-            // ==========================================
-            // 2. AQUÍ EMPIEZA TU CÓDIGO INTACTO (USANDO EL NÚMERO DE MYSQL)
-            // ==========================================
             const hoy = new Date();
             const fechaEmision = hoy.toLocaleDateString('es-BO', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
@@ -76,7 +72,7 @@ function procesarGenerarCotizacion() {
             fechaLimite.setDate(hoy.getDate() + 2);
             const fechaVencimiento = fechaLimite.toLocaleDateString('es-BO', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
-            // 🔥 MAGIA: Usamos el número oficial de la base de datos en lugar de Math.random()
+            // Usamos el número oficial de la base de datos en lugar de Math.random()
             const nroCotizacion = data.numero_cotizacion; 
 
             let filasProductosHTML = "";

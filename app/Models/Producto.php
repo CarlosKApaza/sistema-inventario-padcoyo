@@ -13,7 +13,6 @@ class Producto extends Model
     protected $fillable = [
         'codigo',
         'nombre',
-        // 🔥 AGREGA ESTA LÍNEA EN TU ARRAY FILLABLE:
         'unidad_medida',
         'descripcion',
         'precio_compra',

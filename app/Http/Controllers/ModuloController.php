@@ -9,9 +9,7 @@ use App\Models\Cotizacion;
 
 class ModuloController extends Controller
 {
-    // ==========================================
     // --- VENTAS ---
-    // ==========================================
     public function pos()
     {
         $categorias = Categoria::all();
@@ -38,9 +36,7 @@ class ModuloController extends Controller
         return view('modulos.ventas.historial_cotizaciones', compact('cotizaciones'));
     }
 
-    // ==========================================
     // --- GESTIÓN ---
-    // ==========================================
     public function inventario()
     {
         $categorias = Categoria::all();
@@ -50,9 +46,7 @@ class ModuloController extends Controller
         return view('modulos.gestion.inventario', compact('categorias', 'marcas'));
     }
 
-    // ==========================================
     // --- FINANZAS Y SISTEMA ---
-    // ==========================================
     public function caja()
     {
         return view('modulos.finanzas.caja');
