@@ -34,10 +34,7 @@ class Producto extends Model
     {
         static::saving(function (Producto $producto) {
             if (!$producto->exists || $producto->isDirty('unidad_medida')) {
-                $codigo = UnidadMedida::codigoDesdeTexto($producto->unidad_medida ?? 'Unidad');
-                $producto->unidad_medida_id = $codigo === null
-                    ? null
-                    : UnidadMedida::where('codigo', $codigo)->value('id');
+                $producto->unidad_medida_id = UnidadMedida::resolver($producto->unidad_medida ?? 'Unidad')?->id;
             }
         });
     }

@@ -81,6 +81,9 @@ function renderizarTablaInventario(productos, tbody) {
 function abrirModalProducto() {
     document.getElementById('formProducto').reset();
     document.getElementById('producto_id').value = '';
+    limpiarUnidadLegadaProducto();
+    filtrarCategoriasProducto();
+    cargarFilasAtributosProducto(null);
     ajustarPasoStockInventario();
 
     // Resetea la vista previa a la imagen por defecto
@@ -102,6 +105,12 @@ function guardarProducto(e) {
     ajustarPasoStockInventario();
     if (!form.reportValidity()) return;
     const formData = new FormData(form);
+    try {
+        formData.set('atributos', serializarAtributosProducto());
+    } catch (error) {
+        alert(error.message);
+        return;
+    }
     const idProducto = document.getElementById('producto_id').value;
 
     let url = '/api/productos';
@@ -161,15 +170,23 @@ function editarProducto(id) {
             document.getElementById('nombre').value = p.nombre;
             document.getElementById('codigo').value = p.codigo;
             document.getElementById('descripcion').value = p.descripcion ?? '';
-            document.getElementById('atributos').value = Object.entries(p.atributos ?? {})
-                .map(([clave, valor]) => clave + '=' + valor).join('; ');
+            cargarFilasAtributosProducto(p.atributos);
             // 🔥 AQUÍ RELLENAMOS LA UNIDAD DE MEDIDA AL EDITAR
             const unidad = document.getElementById('unidad_medida');
-            const textoUnidad = p.unidad_medida || 'PZA';
-            if (![...unidad.options].some(o => o.value === textoUnidad)) unidad.add(new Option(textoUnidad, textoUnidad));
-            unidad.value = textoUnidad;
+            limpiarUnidadLegadaProducto();
+            const textoUnidad = p.unidad_medida;
+            if (textoUnidad && ![...unidad.options].some(o => o.value === textoUnidad)) {
+                const opcion = new Option(textoUnidad + ' (legado)', textoUnidad);
+                opcion.dataset.legada = 'true';
+                opcion.dataset.decimales = String(p.unidad_normalizada?.decimales ?? 0);
+                unidad.add(opcion);
+            }
+            unidad.value = textoUnidad || '';
             ajustarPasoStockInventario();
-            document.getElementById('categoria_id').value = p.categoria_id || '';
+            const categoria = document.getElementById('categoria_id');
+            const opcionCategoria = [...categoria.options].find(o => o.value === String(p.categoria_id));
+            document.getElementById('familia_producto').value = opcionCategoria?.dataset.familia ?? '';
+            filtrarCategoriasProducto(String(p.categoria_id ?? ''));
             document.getElementById('marca_id').value = p.marca_id || '';
             document.getElementById('precio_compra').value = p.precio_compra ?? '';
             document.getElementById('precio_venta').value = p.precio_venta ?? '';
@@ -242,9 +259,88 @@ function filtrarInventarioContexto(){
 function ajustarPasoStockInventario() {
     const unidad = document.getElementById('unidad_medida');
     if (!unidad) return;
-    const paso = ['KG', 'M', 'ML', 'M3'].includes(unidad.value.trim().toUpperCase()) ? '0.001' : '1';
+    const decimales = Number(unidad.selectedOptions[0]?.dataset.decimales ?? 0);
+    const paso = String([0, 1, 2, 3].includes(decimales) ? 10 ** -decimales : 1);
     for (const id of ['stock_actual', 'stock_minimo']) {
         const entrada = document.getElementById(id);
         if (entrada) { entrada.step = paso; entrada.min = '0'; }
     }
+}
+
+
+// Selección dependiente: familia solo filtra categorías; no duplica la FK del producto.
+function filtrarCategoriasProducto(seleccion = '') {
+    const familia = document.getElementById('familia_producto');
+    const categoria = document.getElementById('categoria_id');
+    if (!familia || !categoria) return;
+    for (const opcion of categoria.options) {
+        const visible = opcion.value === '' || opcion.dataset.familia === familia.value;
+        opcion.hidden = !visible;
+        opcion.disabled = !visible;
+    }
+    categoria.value = [...categoria.options].some(o => o.value === seleccion && !o.disabled) ? seleccion : '';
+}
+
+function limpiarUnidadLegadaProducto() {
+    document.getElementById('unidad_medida')?.querySelectorAll('[data-legada]').forEach(o => o.remove());
+}
+
+function normalizarClaveAtributoProducto(clave) {
+    return String(clave).trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase().replace(/\s+/g, '_');
+}
+
+function prepararAtributosProducto(pares) {
+    const usados = new Set();
+    const resultado = [];
+    for (const [entrada, dato] of pares) {
+        const clave = normalizarClaveAtributoProducto(entrada);
+        const valor = String(dato).trim();
+        if (!clave && !valor) continue;
+        if (!/^[a-z][a-z0-9_]{0,59}$/.test(clave)) {
+            throw new Error('Usa una clave válida (letras, números y guiones bajos).');
+        }
+        if (!valor || [...valor].length > 200 || /[;\x00-\x1F\x7F]/.test(valor)) {
+            throw new Error('El atributo ' + clave + ' necesita un valor válido, sin punto y coma ni saltos de línea.');
+        }
+        if (usados.has(clave)) throw new Error('Atributo duplicado: ' + clave);
+        usados.add(clave);
+        resultado.push(clave + '=' + valor);
+    }
+    if (resultado.length > 40) throw new Error('Máximo 40 atributos por producto.');
+    return resultado.join('; ');
+}
+
+function agregarFilaAtributoProducto(clave = '', valor = '') {
+    const contenedor = document.getElementById('filas-atributos-producto');
+    if (!contenedor || contenedor.children.length >= 40) return;
+    const fila = document.createElement('div');
+    fila.className = 'input-group';
+    fila.innerHTML = '<input type="text" class="form-control" data-atributo-clave maxlength="60" placeholder="Atributo" aria-label="Nombre del atributo">' +
+        '<input type="text" class="form-control" data-atributo-valor maxlength="200" placeholder="Valor" aria-label="Valor del atributo">' +
+        '<button type="button" class="btn btn-outline-danger" aria-label="Eliminar atributo"><i class="bi bi-trash" aria-hidden="true"></i></button>';
+    fila.querySelector('[data-atributo-clave]').value = clave;
+    fila.querySelector('[data-atributo-valor]').value = valor;
+    fila.querySelector('button').onclick = () => {
+        fila.remove();
+        document.getElementById('agregar-atributo-producto').disabled = false;
+    };
+    contenedor.append(fila);
+    document.getElementById('agregar-atributo-producto').disabled = contenedor.children.length >= 40;
+}
+
+function cargarFilasAtributosProducto(atributos) {
+    const contenedor = document.getElementById('filas-atributos-producto');
+    if (!contenedor) return;
+    contenedor.replaceChildren();
+    document.getElementById('agregar-atributo-producto').disabled = false;
+    for (const [clave, valor] of Object.entries(atributos ?? {})) agregarFilaAtributoProducto(clave, valor);
+}
+
+function serializarAtributosProducto() {
+    const filas = document.querySelectorAll('#filas-atributos-producto > div');
+    return prepararAtributosProducto([...filas].map(fila => [
+        fila.querySelector('[data-atributo-clave]').value,
+        fila.querySelector('[data-atributo-valor]').value
+    ]));
 }

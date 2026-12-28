@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Producto;
 use App\Support\CantidadComercial;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 final class RegistroPrecios
@@ -13,6 +14,9 @@ final class RegistroPrecios
     {
         return DB::transaction(function () use ($datos, $usuarioId, $origen) {
             $this->validarPrecios($datos);
+            if (!isset($datos['codigo']) || trim((string) $datos['codigo']) === '') {
+                $datos['codigo'] = 'PROD-'.strtoupper((string) Str::ulid());
+            }
             $producto = Producto::create($datos)->refresh();
             $this->registrar($producto, [], $usuarioId, $origen);
             return $producto;
@@ -31,6 +35,9 @@ final class RegistroPrecios
             $producto = Producto::query()->lockForUpdate()->findOrFail($id);
             if ($validar !== null) {
                 $validar($producto);
+            }
+            if (array_key_exists('codigo', $datos) && $datos['codigo'] !== $producto->codigo) {
+                throw ValidationException::withMessages(['codigo' => 'El código del producto es permanente.']);
             }
             $this->validarPrecios($datos);
             $anteriores = $producto->getAttributes();

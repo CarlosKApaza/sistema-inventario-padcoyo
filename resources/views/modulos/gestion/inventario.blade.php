@@ -61,67 +61,60 @@
 <!-- ================= MODAL DE PRODUCTOS ================= -->
 
 <div class="modal fade" id="modalProducto" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-sm-down">
         <div class="modal-content border-0 shadow-lg">
             <div class="modal-header bg-dark text-white">
                 <h5 class="modal-title titulo-playfair fw-bold" id="modalProductoLabel"><i class="bi bi-box-seam me-2"></i> Añadir Nuevo Producto</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
-            <form id="formProducto" onsubmit="guardarProducto(event)">
-                <div class="modal-body p-4 bg-light">
+            <form id="formProducto" class="d-flex flex-column overflow-hidden" onsubmit="guardarProducto(event)">
+                <div class="modal-body p-3 p-md-4 bg-light overflow-auto">
                     <!-- ID Oculto para saber si editamos o creamos -->
                     <input type="hidden" id="producto_id" name="producto_id">
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-8">
-                            <label class="form-label fw-bold text-muted small mb-1">NOMBRE DEL PRODUCTO</label>
-                            <input type="text" class="form-control border-0 shadow-sm" name="nombre" id="nombre" required>
+                            <label for="nombre" class="form-label fw-bold text-muted small mb-1">NOMBRE DEL PRODUCTO</label>
+                            <input type="text" class="form-control border-0 shadow-sm" name="nombre" id="nombre" maxlength="150" required>
                         </div>
-
-                        <div class="mb-3">
-                            <label for="unidad_medida" class="form-label fw-bold text-muted small mb-1">UNIDAD DE MEDIDA</label>
-
-                            <select name="unidad_medida" id="unidad_medida" onchange="ajustarPasoStockInventario()" class="form-select border-0 shadow-sm" required>
-                                <option value="" disabled selected>Seleccione una unidad...</option>
-                                <option value="PZA">Pieza (PZA)</option>
-                                <option value="KG">Kilogramo (KG)</option>
-                                <option value="ML">Metro lineal (ML)</option>
-                                <option value="M3">Metro cúbico (M3)</option>
-                                <option value="BL">Bolsa (BL)</option>
-                                <option value="CJ">Caja (CJ)</option>
-                                <option value="GI">Galón (GI)</option>
-                                <option value="BR">Barra (BR)</option>
-                                <option value="ROLLO">Rollo</option>
-                                <option value="M">Metro lineal (M)</option>
-                                <option value="RLL">Rollo (RLL)</option>
-                                <option value="PAR">Par (PAR)</option>
-                                <option value="JGO">Juego (JGO)</option>
-                            </select>
-                        </div>
-
                         <div class="col-md-4">
-                            <label class="form-label fw-bold text-muted small mb-1">CÓDIGO (SKU)</label>
-                            <input type="text" class="form-control border-0 shadow-sm" name="codigo" id="codigo" required>
+                            <label for="codigo" class="form-label fw-bold text-muted small mb-1">CÓDIGO (SKU)</label>
+                            <input type="text" class="form-control" id="codigo" readonly placeholder="Automático">
                         </div>
-                    </div>
-
-                    <div class="row g-3 mb-3">
                         <div class="col-md-6">
-                            <label class="form-label fw-bold text-muted small mb-1">CATEGORÍA</label>
-                            <select class="form-select border-0 shadow-sm" name="categoria_id" id="categoria_id">
-                                <option value="">Seleccione una categoría...</option>
-                                @foreach($categorias as $cat)
-                                <option value="{{ $cat->id }}">{{ $cat->nombre }}</option>
+                            <label for="familia_producto" class="form-label fw-bold text-muted small mb-1">FAMILIA</label>
+                            <select id="familia_producto" class="form-select border-0 shadow-sm" onchange="filtrarCategoriasProducto()">
+                                <option value="">Sin familia / categorías legadas</option>
+                                @foreach($familias as $familia)
+                                    <option value="{{ $familia->id }}">{{ $familia->nombre }}</option>
                                 @endforeach
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-bold text-muted small mb-1">MARCA</label>
+                            <label for="categoria_id" class="form-label fw-bold text-muted small mb-1">CATEGORÍA</label>
+                            <select class="form-select border-0 shadow-sm" name="categoria_id" id="categoria_id">
+                                <option value="">Seleccione una categoría...</option>
+                                @foreach($categorias as $cat)
+                                    <option value="{{ $cat->id }}" data-familia="{{ $cat->familia_id ?? '' }}">{{ $cat->nombre }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="marca_id" class="form-label fw-bold text-muted small mb-1">MARCA</label>
                             <select class="form-select border-0 shadow-sm" name="marca_id" id="marca_id">
-                                <option value="">Seleccione una marca...</option>
+                                <option value="">Sin marca</option>
                                 @foreach($marcas as $mar)
-                                <option value="{{ $mar->id }}">{{ $mar->nombre }}</option>
+                                    <option value="{{ $mar->id }}">{{ $mar->nombre }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="unidad_medida" class="form-label fw-bold text-muted small mb-1">UNIDAD DE MEDIDA</label>
+                            <select name="unidad_medida" id="unidad_medida" onchange="ajustarPasoStockInventario()" class="form-select border-0 shadow-sm" required>
+                                <option value="" disabled selected>Seleccione una unidad...</option>
+                                @foreach($unidades as $unidad)
+                                    <option value="{{ $unidad->codigo }}" data-decimales="{{ $unidad->decimales }}">{{ $unidad->nombre }} ({{ $unidad->codigo }})</option>
                                 @endforeach
                             </select>
                         </div>
@@ -131,11 +124,14 @@
                         <label for="descripcion" class="form-label fw-bold text-muted small mb-1">DESCRIPCIÓN</label>
                         <textarea class="form-control border-0 shadow-sm" name="descripcion" id="descripcion" rows="2" placeholder="Descripción opcional"></textarea>
                     </div>
-                    <div class="mb-3">
-                        <label for="atributos" class="form-label fw-bold text-muted small mb-1">ATRIBUTOS</label>
-                        <textarea class="form-control border-0 shadow-sm" name="atributos" id="atributos" rows="2" maxlength="12000" aria-describedby="ayuda-atributos" placeholder="diametro=6 mm; medida_comercial=1/4&quot;"></textarea>
-                        <div id="ayuda-atributos" class="form-text">Opcional. Escribe clave=valor y separa los atributos con punto y coma. Usa guiones bajos en las claves.</div>
-                    </div>
+                    <fieldset class="mb-4">
+                        <legend class="form-label fw-bold text-muted small mb-2">CARACTERÍSTICAS DEL PRODUCTO <span class="fw-normal">(opcional)</span></legend>
+                        <div id="filas-atributos-producto" class="d-flex flex-column gap-2"></div>
+                        <button type="button" class="btn btn-outline-secondary btn-sm mt-2" id="agregar-atributo-producto" onclick="agregarFilaAtributoProducto()">
+                            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Añadir atributo
+                        </button>
+                        <p class="form-text mb-0">Ejemplo: Diámetro = 6 mm. Las medidas se conservan tal como las escribas.</p>
+                    </fieldset>
 
                     <div class="row g-3 mb-4">
                         <div class="col-md-3">

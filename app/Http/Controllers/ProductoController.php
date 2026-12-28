@@ -11,6 +11,8 @@ use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class ProductoController extends Controller
 {
@@ -39,6 +41,9 @@ class ProductoController extends Controller
      */
     public function store(Request $request)
     {
+        if ($error = $this->validarIdentidad($request)) {
+            return response()->json(['status' => 'error', 'mensaje' => $error], 422);
+        }
         if ($error = $this->validarDatosComerciales($request)) {
             return response()->json(['status' => 'error', 'mensaje' => $error], 422);
         }
@@ -55,6 +60,7 @@ class ProductoController extends Controller
             if ($request->hasFile('imagen')) {
                 // Guarda la imagen en la carpeta public/storage/productos
                 $rutaImagen = $request->file('imagen')->store('productos', 'public');
+                if (!$rutaImagen) throw new \RuntimeException('No se pudo guardar la imagen.');
             }
 
             // 2. Creamos el producto en la base de datos
@@ -123,6 +129,9 @@ class ProductoController extends Controller
             return response()->json(['status' => 'error', 'mensaje' => 'Producto no encontrado'], 404);
         }
 
+        if ($error = $this->validarIdentidad($request, $producto)) {
+            return response()->json(['status' => 'error', 'mensaje' => $error], 422);
+        }
         if ($error = $this->validarDatosComerciales($request, $producto)) {
             return response()->json(['status' => 'error', 'mensaje' => $error], 422);
         }
@@ -155,6 +164,9 @@ class ProductoController extends Controller
             app(RegistroPrecios::class)->actualizar(
                 $id, array_merge($datos, $atributos), $request->user()?->id, 'edicion_producto',
                 function (Producto $vigente) use ($request, &$imagenAnterior) {
+                    if ($error = $this->validarIdentidad($request, $vigente)) {
+                        throw ValidationException::withMessages(['producto' => $error]);
+                    }
                     if ($error = $this->validarDatosComerciales($request, $vigente)) {
                         throw ValidationException::withMessages(['producto' => $error]);
                     }
@@ -188,6 +200,43 @@ class ProductoController extends Controller
         ]);
     }
 
+    private function validarIdentidad(Request $request, ?Producto $producto = null): ?string
+    {
+        $reglas = [
+            'nombre' => [$producto ? 'sometimes' : 'required', 'required', 'string', 'max:150'],
+            'unidad_medida' => [$producto ? 'sometimes' : 'required', 'required', 'string', 'max:255'],
+            'codigo' => ['nullable', 'string', 'max:50', Rule::unique('productos', 'codigo')->ignore($producto?->id)],
+            'categoria_id' => ['nullable', 'integer', 'exists:categorias,id'],
+            'marca_id' => ['nullable', 'integer', 'exists:marcas,id'],
+            'descripcion' => ['nullable', 'string', 'max:10000'],
+            'ubicacion_estante' => ['nullable', 'string', 'max:100'],
+            'imagen' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ];
+        $validacion = Validator::make($request->all(), $reglas);
+        if ($validacion->fails()) {
+            return $validacion->errors()->first();
+        }
+        $datos = $request->all();
+        if ($producto && array_key_exists('codigo', $datos) && $datos['codigo'] !== $producto->codigo) {
+            return 'El código del producto es permanente.';
+        }
+        if (array_key_exists('unidad_medida', $datos)) {
+            $texto = $datos['unidad_medida'];
+            // Permitir conservar el texto legado, pero no introducir unidades desconocidas.
+            if (!$producto || $texto !== $producto->unidad_medida) {
+                $unidad = UnidadMedida::resolver($texto);
+                if (!$unidad) {
+                    return 'Selecciona una unidad de medida registrada.';
+                }
+                if ($producto && $producto->existencias()->exists()
+                    && (int) $producto->unidad_medida_id !== (int) $unidad->id) {
+                    return 'No se puede cambiar la unidad de un producto con existencias registradas.';
+                }
+            }
+        }
+        return null;
+    }
+
     private function atributosValidados(Request $request): array
     {
         // Omisión en una edición conserva atributos. Vacío explícito los limpia.
@@ -208,8 +257,7 @@ class ProductoController extends Controller
         $datos = $request->all();
         $texto = array_key_exists('unidad_medida', $datos)
             ? $datos['unidad_medida'] : ($producto?->unidad_medida ?? 'Unidad');
-        $codigo = is_string($texto) ? UnidadMedida::codigoDesdeTexto($texto) : null;
-        $decimales = (int) (UnidadMedida::where('codigo', $codigo)->value('decimales') ?? 0);
+        $decimales = is_string($texto) ? (UnidadMedida::resolver($texto)?->decimales ?? 0) : 0;
 
         foreach (['stock_actual', 'stock_minimo', 'precio_compra', 'precio_venta'] as $campo) {
             $valor = $this->datoComercial(array_key_exists($campo, $datos)

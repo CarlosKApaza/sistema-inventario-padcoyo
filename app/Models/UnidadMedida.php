@@ -18,6 +18,18 @@ class UnidadMedida extends Model
         return $this->hasMany(Producto::class, 'unidad_medida_id');
     }
 
+    // Los alias históricos tienen prioridad; las nuevas unidades se resuelven
+    // por su código registrado, sin necesidad de modificar el código fuente.
+    public static function resolver(?string $texto): ?self
+    {
+        if ($texto === null || trim($texto) === '') {
+            return null;
+        }
+
+        $codigo = self::codigoDesdeTexto($texto) ?? strtoupper(trim($texto));
+        return self::where('codigo', $codigo)->first();
+    }
+
     // ML significa metro lineal en el formulario legado de PADCOYO.
     // No usar esta equivalencia para interpretar mililitros de otras fuentes.
     public static function codigoDesdeTexto(?string $texto): ?string

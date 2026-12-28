@@ -6,6 +6,8 @@ use Illuminate\Http\Request;
 use App\Models\Categoria;
 use App\Models\Marca;
 use App\Models\Cotizacion;
+use App\Models\Familia;
+use App\Models\UnidadMedida;
 
 class ModuloController extends Controller
 {
@@ -42,8 +44,10 @@ class ModuloController extends Controller
         $categorias = Categoria::all();
         $marcas = Marca::all();
 
-        // Movemos el inventario a la carpeta de gestión
-        return view('modulos.gestion.inventario', compact('categorias', 'marcas'));
+        $familias = Familia::orderBy('nombre')->get();
+        $unidades = UnidadMedida::orderBy('nombre')->get();
+
+        return view('modulos.gestion.inventario', compact('categorias', 'marcas', 'familias', 'unidades'));
     }
 
     // --- FINANZAS Y SISTEMA ---
