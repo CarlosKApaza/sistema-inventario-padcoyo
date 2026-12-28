@@ -160,6 +160,9 @@ function editarProducto(id) {
             document.getElementById('vista-previa-img').src = p.imagen ? `/storage/${p.imagen}` : '/img/sin-foto.png';
             document.getElementById('nombre').value = p.nombre;
             document.getElementById('codigo').value = p.codigo;
+            document.getElementById('descripcion').value = p.descripcion ?? '';
+            document.getElementById('atributos').value = Object.entries(p.atributos ?? {})
+                .map(([clave, valor]) => clave + '=' + valor).join('; ');
             // 🔥 AQUÍ RELLENAMOS LA UNIDAD DE MEDIDA AL EDITAR
             const unidad = document.getElementById('unidad_medida');
             const textoUnidad = p.unidad_medida || 'PZA';
@@ -227,7 +230,10 @@ function filtrarInventarioContexto(){
   const tbody=document.getElementById('tabla-inventario-body');
   if(!tbody||!datosProductosGlobal)return;
   const q=normalizarConsulta(document.getElementById('buscar-inventario')?.value);
-  const filtrados=datosProductosGlobal.filter(p=>normalizarConsulta([p.nombre,p.codigo,p.marca?.nombre,p.categoria?.nombre].join(' ')).includes(q));
+  const filtrados=datosProductosGlobal.filter(p=>normalizarConsulta([
+    p.nombre,p.codigo,p.marca?.nombre,p.categoria?.nombre,p.descripcion,
+    ...Object.entries(p.atributos ?? {}).flat()
+  ].join(' ')).includes(q));
   renderizarTablaInventario(filtrados,tbody);
   if(!filtrados.length)tbody.innerHTML='<tr><td colspan="11" class="text-center text-muted py-4">No encontramos productos.</td></tr>';
 }

@@ -15,6 +15,7 @@ class Producto extends Model
         'nombre',
         'unidad_medida',
         'descripcion',
+        'atributos',
         'precio_compra',
         'precio_venta',
         'stock_actual',
@@ -24,6 +25,8 @@ class Producto extends Model
         'categoria_id',
         'marca_id'
     ];
+
+    protected $casts = ['atributos' => 'array'];
 
     // Compatibilidad transitoria: los formularios antiguos siguen escribiendo texto.
     // No inferir unidades desconocidas ni modificar el valor histórico mostrado.

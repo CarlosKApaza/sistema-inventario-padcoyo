@@ -424,6 +424,30 @@ function ajustarContadorModal(cambio) {
     actualizarCantidadModal();
 }
 
+function mostrarCaracteristicasPOS(producto) {
+    const bloque = document.getElementById('detalle-caracteristicas');
+    const descripcion = document.getElementById('detalle-descripcion');
+    const lista = document.getElementById('detalle-atributos');
+    const texto = String(producto.descripcion ?? '').trim();
+    const atributos = Object.entries(producto.atributos ?? {});
+
+    descripcion.textContent = texto;
+    descripcion.hidden = !texto;
+    lista.replaceChildren();
+    for (const [clave, valor] of atributos) {
+        const fila = document.createElement('div');
+        fila.className = 'detalle-dato';
+        const titulo = document.createElement('dt');
+        titulo.textContent = clave.replaceAll('_', ' ');
+        const dato = document.createElement('dd');
+        dato.textContent = valor;
+        fila.append(titulo, dato);
+        lista.append(fila);
+    }
+    lista.hidden = atributos.length === 0;
+    bloque.hidden = !texto && atributos.length === 0;
+}
+
 function verDetallesProducto(id) {
     const producto = obtenerProductoPOS(id);
     const modal = document.getElementById('modalDetalleProducto');
@@ -446,6 +470,8 @@ function verDetallesProducto(id) {
     document.getElementById('detalle-ubicacion').textContent = producto.ubicacion_estante || 'No asignada';
     document.getElementById('detalle-stock').textContent = stock === null ? 'Por confirmar' : formatearNumero(stock) + ' ' + unidad;
     document.getElementById('detalle-precio').textContent = precio === null ? mensajePrecioPOS(producto) : 'Bs. ' + formatearMoneda(precio);
+
+    mostrarCaracteristicasPOS(producto);
 
     const instancia = bootstrap.Modal.getOrCreateInstance(modal);
     document.getElementById('btn-detalle-agregar').onclick = () => {
@@ -481,7 +507,8 @@ function filtrarProductos() {
             p.nombre,
             p.codigo,
             p.marca?.nombre,
-            p.descripcion
+            p.descripcion,
+            ...Object.entries(p.atributos ?? {}).flat()
         ];
 
         const textoProducto = normalizarConsulta(campos.filter(Boolean).join(' '));

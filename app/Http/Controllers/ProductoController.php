@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Producto;
 use App\Models\UnidadMedida;
 use App\Support\CantidadComercial;
+use App\Support\AtributosProducto;
+use InvalidArgumentException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -40,6 +42,12 @@ class ProductoController extends Controller
         }
 
         try {
+            $atributos = $this->atributosValidados($request);
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['status' => 'error', 'mensaje' => $e->getMessage()], 422);
+        }
+
+        try {
             $rutaImagen = null;
 
             // 1. Verificamos si el usuario subió una imagen
@@ -49,7 +57,7 @@ class ProductoController extends Controller
             }
 
             // 2. Creamos el producto en la base de datos
-            $producto = \App\Models\Producto::create([
+            $producto = \App\Models\Producto::create(array_merge([
                 'codigo' => $request->codigo,
                 'nombre' => $request->nombre,
                 'unidad_medida' => $request->unidad_medida,
@@ -62,7 +70,7 @@ class ProductoController extends Controller
                 'categoria_id' => $request->categoria_id,
                 'marca_id' => $request->marca_id,
                 'imagen' => $rutaImagen
-            ]);
+            ], $atributos));
 
             return response()->json([
                 'status' => 'ok',
@@ -117,6 +125,12 @@ class ProductoController extends Controller
         }
 
         try {
+            $atributos = $this->atributosValidados($request);
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['status' => 'error', 'mensaje' => $e->getMessage()], 422);
+        }
+
+        try {
 
             // Si subió una nueva foto, la procesamos y reemplazamos
             if ($request->hasFile('imagen')) {
@@ -139,7 +153,7 @@ class ProductoController extends Controller
                     $datos[$campo] = $this->datoComercial($request->input($campo));
                 }
             }
-            $producto->fill($datos)->save();
+            $producto->fill(array_merge($datos, $atributos))->save();
 
             return response()->json([
                 'status' => 'ok',
@@ -152,6 +166,16 @@ class ProductoController extends Controller
                 'mensaje' => 'Error al actualizar: ' . $e->getMessage()
             ], 500);
         }
+    }
+
+    private function atributosValidados(Request $request): array
+    {
+        // Omisión en una edición conserva atributos. Vacío explícito los limpia.
+        if (!array_key_exists('atributos', $request->all())) {
+            return [];
+        }
+
+        return ['atributos' => AtributosProducto::normalizar($request->input('atributos'))];
     }
 
     private function datoComercial(mixed $valor): mixed

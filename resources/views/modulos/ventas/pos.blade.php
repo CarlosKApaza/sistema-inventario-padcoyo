@@ -187,6 +187,10 @@
                                 <dd id="detalle-stock"></dd>
                             </div>
                         </dl>
+                        <div id="detalle-caracteristicas" hidden>
+                            <p id="detalle-descripcion" class="small mb-2" hidden></p>
+                            <dl id="detalle-atributos" class="detalle-datos mb-2"></dl>
+                        </div>
                         <p id="detalle-disponible" class="detalle-disponible" role="status"></p>
                     </div>
                 </div>

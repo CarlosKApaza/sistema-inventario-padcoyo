@@ -127,6 +127,16 @@
                         </div>
                     </div>
 
+                    <div class="mb-3">
+                        <label for="descripcion" class="form-label fw-bold text-muted small mb-1">DESCRIPCIÓN</label>
+                        <textarea class="form-control border-0 shadow-sm" name="descripcion" id="descripcion" rows="2" placeholder="Descripción opcional"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="atributos" class="form-label fw-bold text-muted small mb-1">ATRIBUTOS</label>
+                        <textarea class="form-control border-0 shadow-sm" name="atributos" id="atributos" rows="2" maxlength="12000" aria-describedby="ayuda-atributos" placeholder="diametro=6 mm; medida_comercial=1/4&quot;"></textarea>
+                        <div id="ayuda-atributos" class="form-text">Opcional. Escribe clave=valor y separa los atributos con punto y coma. Usa guiones bajos en las claves.</div>
+                    </div>
+
                     <div class="row g-3 mb-4">
                         <div class="col-md-3">
                             <label class="form-label fw-bold text-muted small mb-1">P. COMPRA (Bs)</label>
