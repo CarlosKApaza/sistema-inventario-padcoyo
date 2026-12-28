@@ -16,6 +16,11 @@ class Deposito extends Model
 
     protected $casts = ['activo' => 'boolean'];
 
+    public function existencias(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Existencia::class);
+    }
+
     public function scopeActivos(Builder $query): Builder
     {
         return $query->where('activo', true);

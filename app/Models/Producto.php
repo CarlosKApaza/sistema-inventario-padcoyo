@@ -42,6 +42,11 @@ class Producto extends Model
         });
     }
 
+    public function existencias(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Existencia::class);
+    }
+
     public function unidadNormalizada()
     {
         return $this->belongsTo(UnidadMedida::class, 'unidad_medida_id');

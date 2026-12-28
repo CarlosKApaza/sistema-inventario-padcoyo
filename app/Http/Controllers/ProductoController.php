@@ -217,12 +217,19 @@ class ProductoController extends Controller
             // eliminamos el producto manualmente por la id
             $producto = Producto::findOrFail($id);
 
-            // borrar imagen fisica antes de borrar en la BD
-            if($producto->imagen){
-                Storage::disk('public')->delete($producto->imagen);
+            if ($producto->existencias()->exists()) {
+                return response()->json([
+                    'status' => 'error',
+                    'mensaje' => 'El producto tiene registros de existencias y no puede eliminarse.',
+                ], 409);
             }
-            
+
+            // Primero confirmar el borrado en BD. Una FK puede impedirlo.
+            $imagen = $producto->imagen;
             $producto->delete();
+            if ($imagen) {
+                Storage::disk('public')->delete($imagen);
+            }
 
             return response()->json([
                 'status' => 'ok',
