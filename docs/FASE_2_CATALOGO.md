@@ -92,3 +92,15 @@ Usuario confirma 18 migraciones Ran (lote 11), DepositoSeeder ejecutado y Deposi
 - API de borrado de productos devuelve 409 si existen registros por ubicación incluso con cero o NULL; el borrado de archivo se ejecuta después del borrado de BD para evitar perder imágenes cuando una FK impide eliminar.
 - Pruebas ExistenciasInventarioTest (SQLite) pendientes. Ejecutar php artisan migrate, php artisan test --filter=ExistenciasInventarioTest, php artisan migrate:status. No seeder nuevo. No ejecutar rollback automático: preservación de saldos registrados.
 - Siguiente: historial de precios e integración del catálogo; movimientos, transferencias y conciliación comercial siguen en fase funcional de control de existencias. No habilitar cobro real hasta completar esa fase.
+
+
+## Validación local 2.7
+Usuario confirma 19 migraciones Ran (lote 12), ExistenciasInventarioTest 6/6 (25 aserciones). Acumulado suites seleccionadas: 34 PHP, 201 aserciones, 4 JS. No hay conciliación ni pruebas visuales completas.
+
+## Implementación 2.8 — Historial de precios
+- Tabla historial_precios, FK restrict producto y usuario nullable (users), tipo compra/venta, anterior/nuevo DECIMAL(10,2) nullable, unidad anterior/nueva textual, origen y fecha. No reconstruye cambios anteriores a la migración. Alta por API registra precios conocidos; edición registra solo cambios monetarios reales (80 y 80.00 equivalen; cero y NULL no). Cambios solo de unidad no se registran en este historial monetario.
+- RegistroPrecios centraliza alta y actualización transaccionales, actualización con lockForUpdate, comparación en centavos, validación y auditoría atómica. API usa usuario resuelto por autenticación si existe; ignora usuario_id de petición. Sin autenticación, queda NULL. No confundir con control de permisos.
+- Integrar futuro importador/editor con el servicio; escrituras directas SQL/Eloquent no se auditan automáticamente. No se agregan endpoints de consulta ni UI de historial todavía. No modificar cotizaciones históricas. Borrado de productos con historial bloqueado mediante FK y API 409; futura desactivación pendiente.
+- Reemplazo de imagen: conservar archivo anterior hasta confirmar DB, limpiar nuevo si falla la actualización; todavía falta validación integral de archivos y estrategia de recuperación.
+- Pruebas nuevas HistorialPreciosTest 6 casos; adaptar esquemas aislados de pruebas de API anteriores para incluir users e historial. Pendiente correr nuevas y regresiones completas. Aplicar php artisan migrate antes de abrir sistema, php artisan test --filter=HistorialPreciosTest, php artisan test, php artisan migrate:status. Sin seeder nuevo. Rollback bloqueado para proteger auditoría.
+- Siguiente: integración y compatibilidad del catálogo (formularios aprobados, códigos estables, catálogos administrables, validación, UI y pruebas MariaDB); importador Excel después de cerrar esas dependencias. No declarar listo para producción.

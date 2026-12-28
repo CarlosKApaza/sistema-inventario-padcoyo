@@ -6,6 +6,8 @@ use App\Models\Producto;
 use App\Models\UnidadMedida;
 use App\Support\CantidadComercial;
 use App\Support\AtributosProducto;
+use App\Services\RegistroPrecios;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -47,9 +49,8 @@ class ProductoController extends Controller
             return response()->json(['status' => 'error', 'mensaje' => $e->getMessage()], 422);
         }
 
+        $rutaImagen = null;
         try {
-            $rutaImagen = null;
-
             // 1. Verificamos si el usuario subió una imagen
             if ($request->hasFile('imagen')) {
                 // Guarda la imagen en la carpeta public/storage/productos
@@ -57,7 +58,7 @@ class ProductoController extends Controller
             }
 
             // 2. Creamos el producto en la base de datos
-            $producto = \App\Models\Producto::create(array_merge([
+            $producto = app(RegistroPrecios::class)->crear(array_merge([
                 'codigo' => $request->codigo,
                 'nombre' => $request->nombre,
                 'unidad_medida' => $request->unidad_medida,
@@ -70,7 +71,7 @@ class ProductoController extends Controller
                 'categoria_id' => $request->categoria_id,
                 'marca_id' => $request->marca_id,
                 'imagen' => $rutaImagen
-            ], $atributos));
+            ], $atributos), $request->user()?->id);
 
             return response()->json([
                 'status' => 'ok',
@@ -79,9 +80,11 @@ class ProductoController extends Controller
             ]);
 
         } catch (\Exception $e) {
+            if ($rutaImagen) Storage::disk('public')->delete($rutaImagen);
+            report($e);
             return response()->json([
                 'status' => 'error',
-                'mensaje' => 'Error al guardar: ' . $e->getMessage()
+                'mensaje' => 'No se pudo guardar el producto.'
             ], 500);
         }
     }
@@ -130,20 +133,9 @@ class ProductoController extends Controller
             return response()->json(['status' => 'error', 'mensaje' => $e->getMessage()], 422);
         }
 
+        $rutaNueva = null;
+        $imagenAnterior = null;
         try {
-
-            // Si subió una nueva foto, la procesamos y reemplazamos
-            if ($request->hasFile('imagen')) {
-                // borrar imagen vieja en la carpeta public/productos (si existe)
-                if ($producto->imagen){
-                    Storage::disk('public')->delete($producto->imagen);
-                }
-                $rutaImagen = $request->file('imagen')->store('productos', 'public');
-                $producto->imagen = $rutaImagen;
-            }
-
-            // Omitir un campo conserva el dato anterior; enviarlo vacío
-            // explícitamente lo deja pendiente de confirmar.
             $datos = $request->only([
                 'codigo', 'nombre', 'unidad_medida', 'descripcion',
                 'ubicacion_estante', 'categoria_id', 'marca_id',
@@ -153,19 +145,47 @@ class ProductoController extends Controller
                     $datos[$campo] = $this->datoComercial($request->input($campo));
                 }
             }
-            $producto->fill(array_merge($datos, $atributos))->save();
 
+            if ($request->hasFile('imagen')) {
+                $rutaNueva = $request->file('imagen')->store('productos', 'public');
+                if (!$rutaNueva) throw new \RuntimeException('No se pudo guardar la imagen.');
+                $datos['imagen'] = $rutaNueva;
+            }
+
+            app(RegistroPrecios::class)->actualizar(
+                $id, array_merge($datos, $atributos), $request->user()?->id, 'edicion_producto',
+                function (Producto $vigente) use ($request, &$imagenAnterior) {
+                    if ($error = $this->validarDatosComerciales($request, $vigente)) {
+                        throw ValidationException::withMessages(['producto' => $error]);
+                    }
+                    $imagenAnterior = $vigente->imagen;
+                }
+            );
+        } catch (ValidationException $e) {
+            if ($rutaNueva) Storage::disk('public')->delete($rutaNueva);
             return response()->json([
-                'status' => 'ok',
-                'mensaje' => 'Producto actualizado correctamente'
-            ]);
-
+                'status' => 'error', 'mensaje' => collect($e->errors())->flatten()->first(),
+            ], 422);
         } catch (\Exception $e) {
+            if ($rutaNueva) Storage::disk('public')->delete($rutaNueva);
+            report($e);
             return response()->json([
-                'status' => 'error',
-                'mensaje' => 'Error al actualizar: ' . $e->getMessage()
+                'status' => 'error', 'mensaje' => 'No se pudo actualizar el producto.',
             ], 500);
         }
+
+        // El archivo anterior solo se elimina después del commit.
+        if ($rutaNueva && $imagenAnterior && $rutaNueva !== $imagenAnterior) {
+            try {
+                Storage::disk('public')->delete($imagenAnterior);
+            } catch (\Exception $e) {
+                report($e);
+            }
+        }
+
+        return response()->json([
+            'status' => 'ok', 'mensaje' => 'Producto actualizado correctamente',
+        ]);
     }
 
     private function atributosValidados(Request $request): array
@@ -221,6 +241,13 @@ class ProductoController extends Controller
                 return response()->json([
                     'status' => 'error',
                     'mensaje' => 'El producto tiene registros de existencias y no puede eliminarse.',
+                ], 409);
+            }
+
+            if ($producto->historialPrecios()->exists()) {
+                return response()->json([
+                    'status' => 'error',
+                    'mensaje' => 'El producto tiene historial de precios y no puede eliminarse.',
                 ], 409);
             }
 

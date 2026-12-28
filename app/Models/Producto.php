@@ -42,6 +42,11 @@ class Producto extends Model
         });
     }
 
+    public function historialPrecios(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(HistorialPrecio::class);
+    }
+
     public function existencias(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(Existencia::class);

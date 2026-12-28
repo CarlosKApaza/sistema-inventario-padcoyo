@@ -22,6 +22,7 @@ class CantidadesInventarioTest extends TestCase
         DB::purge('cantidades_pruebas');
         DB::setDefaultConnection('cantidades_pruebas');
         foreach ([
+            '0001_01_01_000000_create_users_table.php',
             '2026_07_01_230436_create_categorias_table.php',
             '2026_07_01_230515_create_marcas_table.php',
             '2026_07_01_230608_create_productos_table.php',
@@ -37,6 +38,7 @@ class CantidadesInventarioTest extends TestCase
         $this->seed(UnidadMedidaSeeder::class);
         // Evita sesiones en BD al probar rutas web aisladas.
         config(['session.driver' => 'array']);
+        (require database_path('migrations/2026_12_28_210009_create_historial_precios_table.php'))->up();
     }
 
     protected function tearDown(): void
