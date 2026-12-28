@@ -25,6 +25,25 @@ class Producto extends Model
         'marca_id'
     ];
 
+    // Compatibilidad transitoria: los formularios antiguos siguen escribiendo texto.
+    // No inferir unidades desconocidas ni modificar el valor histórico mostrado.
+    protected static function booted(): void
+    {
+        static::saving(function (Producto $producto) {
+            if (!$producto->exists || $producto->isDirty('unidad_medida')) {
+                $codigo = UnidadMedida::codigoDesdeTexto($producto->unidad_medida ?? 'Unidad');
+                $producto->unidad_medida_id = $codigo === null
+                    ? null
+                    : UnidadMedida::where('codigo', $codigo)->value('id');
+            }
+        });
+    }
+
+    public function unidadNormalizada()
+    {
+        return $this->belongsTo(UnidadMedida::class, 'unidad_medida_id');
+    }
+
     // Relación: Un producto pertenece a una Categoría
     public function categoria()
     {
