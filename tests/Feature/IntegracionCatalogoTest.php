@@ -52,7 +52,10 @@ class IntegracionCatalogoTest extends TestCase
             ->assertSee('Plomería')->assertSee('Mangueras')
             ->assertSee('Litro (L)')->assertSee('Añadir atributo')
             ->assertSee('data-familia="'.$familia->id.'"', false)
-            ->assertSee('data-decimales="2"', false);
+            ->assertSee('data-decimales="2"', false)
+            ->assertSee('inv-form-layout')->assertSee('inv-form-media')
+            ->assertSee('Subir fotografía')->assertSee('Deshacer selección')
+            ->assertSeeInOrder(['id="imagen"', 'id="filas-atributos-producto"', 'id="nombre"', 'id="precio_venta"'], false);
     }
 
     public function test_codigo_automatico_unico_y_permanente(): void

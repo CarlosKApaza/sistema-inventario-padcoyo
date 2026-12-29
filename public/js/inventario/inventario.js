@@ -111,13 +111,14 @@ function abrirModalProducto() {
     ajustarPasoStockInventario();
 
     // Resetea la vista previa a la imagen por defecto
-    configurarImagenPOS(document.getElementById('vista-previa-img'), {});
+    prepararFotoProducto({});
     cerrarAltaCatalogo();
 
     document.getElementById('modalProductoLabel').textContent = 'Nuevo producto';
 
     // Cambiado por la instancia en vivo
     const modalInstance = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalProducto'));
+    document.querySelector('#modalProducto .modal-body').scrollTop = 0;
     modalInstance.show();
 }
 
@@ -199,7 +200,7 @@ function editarProducto(id) {
             // 2. Rellenamos los campos del modal automáticamente
             document.getElementById('producto_id').value = p.id;
             // Pon esto junto a los otros document.getElementById de editarProducto
-            configurarImagenPOS(document.getElementById('vista-previa-img'), p);
+            prepararFotoProducto(p);
             cerrarAltaCatalogo();
             document.getElementById('nombre').value = p.nombre;
             document.getElementById('codigo').value = p.codigo;
@@ -233,6 +234,7 @@ function editarProducto(id) {
 
             // Cambiado por la instancia en vivo
             const modalInstance = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalProducto'));
+            document.querySelector('#modalProducto .modal-body').scrollTop = 0;
             modalInstance.show();
         })
         .catch(error => {
@@ -265,17 +267,58 @@ function eliminarProducto(id) {
 }
 
 
-function mostrarVistaPrevia(input) {
-    if (input.files && input.files[0]) {
-        let reader = new FileReader();
-        reader.onload = function (e) {
-            document.getElementById('vista-previa-img').src = e.target.result;
-        }
-        reader.readAsDataURL(input.files[0]);
-    }
+// La selección de archivo es provisional hasta guardar. Deshacer conserva la foto guardada.
+let fotoProductoOriginal = {};
+let revisionFotoProducto = 0;
+
+function prepararFotoProducto(producto) {
+    fotoProductoOriginal = producto;
+    descartarFotoProducto();
 }
 
+function descartarFotoProducto() {
+    revisionFotoProducto++;
+    const input = document.getElementById('imagen');
+    input.value = '';
+    configurarImagenPOS(document.getElementById('vista-previa-img'), fotoProductoOriginal);
+    document.getElementById('inv-photo-action').textContent = fotoProductoOriginal.imagen ? 'Cambiar fotografía' : 'Subir fotografía';
+    document.getElementById('inv-photo-filename').textContent = fotoProductoOriginal.imagen ? 'Fotografía guardada' : '';
+    document.getElementById('inv-photo-reset').hidden = true;
+    document.getElementById('inv-photo-error').textContent = '';
+}
 
+function validarFotoProducto(archivo) {
+    if (!archivo) return '';
+    if (!['image/jpeg','image/png','image/webp'].includes(archivo.type)) return 'Selecciona una imagen JPG, PNG o WEBP.';
+    if (archivo.size > 5 * 1024 * 1024) return 'La fotografía no debe superar 5 MB.';
+    return '';
+}
+
+function mostrarVistaPrevia(input) {
+    const archivo = input.files?.[0];
+    const error = validarFotoProducto(archivo);
+    if (!archivo || error) {
+        descartarFotoProducto();
+        document.getElementById('inv-photo-error').textContent = error;
+        return;
+    }
+    const revision = ++revisionFotoProducto;
+    document.getElementById('inv-photo-action').textContent = 'Cambiar fotografía';
+    document.getElementById('inv-photo-filename').textContent = archivo.name;
+    document.getElementById('inv-photo-reset').hidden = false;
+    document.getElementById('inv-photo-error').textContent = '';
+    const reader = new FileReader();
+    reader.onload = () => {
+        if (revision !== revisionFotoProducto || !input.isConnected) return;
+        document.getElementById('vista-previa-img').src = reader.result;
+    };
+    reader.onerror = () => {
+        if (revision !== revisionFotoProducto || !input.isConnected) return;
+        descartarFotoProducto();
+        document.getElementById('inv-photo-error').textContent = 'No se pudo leer la fotografía.';
+    };
+    reader.readAsDataURL(archivo);
+}
 
 function filtrarInventarioContexto(){
   const tbody=document.getElementById('tabla-inventario-body');

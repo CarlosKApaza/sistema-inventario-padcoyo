@@ -23,7 +23,7 @@
 .inv-actions { white-space:nowrap; }
 .inv-icon-button { background:transparent; border:0; border-radius:5px; color:#5d6672; width:28px; height:28px; }
 .inv-icon-button:hover { background:var(--nube); color:var(--grafito); }
-.inv-product-modal .modal-dialog { --bs-modal-width:960px; }
+.inv-product-modal .modal-dialog { --bs-modal-width:1040px; }
 .inv-product-modal .modal-content { background:var(--blanco-calido); border:1px solid var(--borde-suave); border-radius:12px; color:var(--grafito); }
 .inv-product-modal .modal-header,.inv-product-modal .modal-footer { background:#fff; border-color:var(--borde-suave); padding:12px 20px; }
 .inv-product-modal .modal-title { font-size:17px; font-weight:600; }
@@ -39,7 +39,7 @@
 .inv-quick { background:#fff; border:1px solid var(--borde-suave); border-radius:8px; padding:12px; margin-bottom:14px; }
 .inv-quick-head { display:flex; justify-content:space-between; align-items:center; }
 .inv-error { color:#a33e35; font-size:12px; margin:6px 0; }
-.inv-preview { width:54px; height:54px; object-fit:contain; border-radius:6px; background:var(--nube); }
+.inv-preview { width:100%; height:100%; object-fit:contain; border-radius:7px; background:var(--nube); }
 .inv-product-modal .input-group > .btn { font-size:12px; }
 @media(max-width:575px) {
     .inv-panel { padding:9px; }
@@ -48,4 +48,41 @@
     .inv-product-modal .modal-content { border-radius:0; }
     .inv-product-modal .modal-body { padding:12px; }
     .inv-table-wrap { max-height:calc(100dvh - 205px); }
+}
+
+
+/* Formulario D: columna de fotografía y atributos; datos agrupados a la derecha. */
+.inv-form-layout { display:grid; grid-template-columns:minmax(205px, 27%) minmax(0,1fr); gap:20px; align-items:start; }
+.inv-form-media,.inv-form-fields { min-width:0; }
+.inv-form-media { padding-right:18px; border-right:1px solid var(--borde-suave); }
+.inv-section-title { font-size:13px; font-weight:600; color:var(--grafito); margin:0 0 10px; }
+.inv-form-section + .inv-form-section { margin-top:15px; padding-top:14px; border-top:1px solid var(--borde-suave); }
+.inv-description { margin-top:11px; }
+.inv-photo-target { display:grid; place-items:center; gap:7px; cursor:pointer; background:var(--nube); border:1px dashed #b8c2cc; border-radius:9px; padding:10px; width:100%; }
+.inv-photo-target .inv-preview { height:clamp(96px, 17vh, 150px); }
+.inv-photo-target:hover,.inv-photo:focus-within .inv-photo-target { border-color:var(--coral); outline:2px solid #e86f6130; }
+.inv-photo-action { display:flex; align-items:center; justify-content:center; gap:6px; font-size:12px; font-weight:500; color:var(--grafito); }
+.inv-photo-note { margin:6px 0 0; text-align:center; }
+.inv-photo-meta { display:grid; gap:4px; }
+.inv-photo-filename { overflow-wrap:anywhere; font-size:11px; color:#68717e; }
+.inv-photo-reset { font-size:11px; min-height:28px; padding:4px 7px; justify-self:start; }
+.inv-photo-reset[hidden],.inv-quick[hidden],.inv-quick [hidden] { display:none!important; }
+.inv-attributes { border:0; border-top:1px solid var(--borde-suave); padding:12px 0 0; margin:12px 0 0; min-width:0; }
+.inv-attributes legend { float:none; width:auto; padding:0; }
+.inv-attributes legend span { font-size:11px; color:#68717e; }
+.inv-attributes #filas-atributos-producto .input-group { display:grid; grid-template-columns:minmax(0,1fr) 30px; gap:4px; padding:6px; border:1px solid var(--borde-suave); border-radius:7px; background:#fff; }
+.inv-attributes #filas-atributos-producto .input-group > .form-control { width:100%; min-width:0; margin:0; grid-column:1; border-radius:5px; min-height:30px; padding:4px 7px; font-size:12px; }
+.inv-attributes #filas-atributos-producto .input-group > button { grid-column:2; grid-row:1 / span 2; align-self:start; margin:0; border:0; padding:4px; border-radius:5px; }
+.inv-add-attribute { margin-top:8px; padding:5px 8px; min-height:30px; width:100%; justify-content:flex-start; }
+.inv-form-fields .inv-quick { margin:10px 0 0; }
+.inv-product-modal #codigo { background:var(--nube); color:#68717e; }
+.inv-product-modal .modal-body { min-height:0; }
+@media(max-width:767px) {
+    .inv-form-layout { grid-template-columns:minmax(0,1fr); gap:14px; }
+    .inv-form-media { padding-right:0; border-right:0; }
+    .inv-photo-target { max-width:280px; margin-inline:auto; }
+    .inv-photo-meta { max-width:280px; margin-inline:auto; }
+    .inv-attributes #filas-atributos-producto .input-group { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 30px; }
+    .inv-attributes #filas-atributos-producto .input-group > .form-control { grid-column:auto; }
+    .inv-attributes #filas-atributos-producto .input-group > button { grid-column:3; grid-row:1; }
 }

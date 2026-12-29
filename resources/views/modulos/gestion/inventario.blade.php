@@ -28,12 +28,12 @@
 
 <!-- ================= MODAL DE PRODUCTOS ================= -->
 
-<div class="modal fade inv-product-modal" id="modalProducto" tabindex="-1" aria-hidden="true">
+<div class="modal fade inv-product-modal" id="modalProducto" tabindex="-1" aria-labelledby="modalProductoLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-sm-down">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="modalProductoLabel">Nuevo producto</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
 
             <form id="formProducto" class="d-flex flex-column overflow-hidden" onsubmit="guardarProducto(event)">
@@ -41,34 +41,65 @@
                     <!-- ID Oculto para saber si editamos o creamos -->
                     <input type="hidden" id="producto_id" name="producto_id">
 
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-8">
+                    <div class="inv-form-layout">
+                        <aside class="inv-form-media" aria-label="Fotografía y características">
+                            <div class="inv-section-title">Fotografía</div>
+                            <div class="inv-photo">
+                                <input type="file" class="visually-hidden" id="imagen" name="imagen"
+                                    accept="image/png,image/jpeg,image/webp" onchange="mostrarVistaPrevia(this)" aria-describedby="inv-photo-help">
+                                <label class="inv-photo-target" for="imagen">
+                                    <img id="vista-previa-img" class="inv-preview" alt="Vista previa del producto">
+                                    <span class="inv-photo-action"><i class="bi bi-camera" aria-hidden="true"></i> <span id="inv-photo-action">Subir fotografía</span></span>
+                                </label>
+                            </div>
+                            <p class="form-text inv-photo-note" id="inv-photo-help">JPG, PNG o WEBP · máx. 5 MB</p>
+                            <div class="inv-photo-meta">
+                                <span id="inv-photo-filename" class="inv-photo-filename" aria-live="polite"></span>
+                                <button type="button" id="inv-photo-reset" class="inv-button inv-photo-reset" onclick="descartarFotoProducto()" hidden>Deshacer selección</button>
+                            </div>
+                            <p id="inv-photo-error" class="inv-error" role="alert"></p>
+                    <fieldset class="inv-attributes">
+                        <legend class="inv-section-title">Características <span class="fw-normal">(opcional)</span></legend>
+                        <div id="filas-atributos-producto" class="d-flex flex-column gap-2"></div>
+                        <button type="button" class="inv-button inv-add-attribute" id="agregar-atributo-producto" onclick="agregarFilaAtributoProducto()">
+                            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Añadir atributo
+                        </button>
+                        <p class="form-text mb-0">Ej. Diámetro = 6 mm.</p>
+                    </fieldset>
+
+
+                        </aside>
+                        <div class="inv-form-fields">
+                            <section class="inv-form-section" aria-label="Datos básicos">
+                                <h6 class="inv-section-title">Datos básicos</h6>
+                    <div class="row g-2">
+                        <div class="col-sm-8">
                             <label for="nombre" class="inv-label" >Nombre del producto</label>
                             <input type="text" class="form-control" name="nombre" id="nombre" maxlength="150" required>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-sm-4">
                             <label for="codigo" class="inv-label" >Código (SKU)</label>
                             <input type="text" class="form-control" id="codigo" readonly placeholder="Automático">
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-sm-6">
                             <label for="familia_producto" class="inv-label" >Familia</label>
                             <div class="inv-select-add"><select id="familia_producto" class="form-select" onchange="filtrarCategoriasProducto()">
-                                <option value="">Sin familia / categorías legadas</option>
+                                <option value="">Sin familia</option>
                                 @foreach($familias as $familia)
                                     <option value="{{ $familia->id }}">{{ $familia->nombre }}</option>
                                 @endforeach
                             </select><button type="button" class="inv-button inv-add" onclick="abrirAltaCatalogo('familia')" aria-label="Añadir familia"><i class="bi bi-plus-lg"></i></button></div>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-sm-6">
                             <label for="categoria_id" class="inv-label" >Categoría</label>
                             <div class="inv-select-add"><select class="form-select" name="categoria_id" id="categoria_id">
-                                <option value="">Seleccione una categoría...</option>
+                                <option value="">Seleccionar categoría</option>
                                 @foreach($categorias as $cat)
                                     <option value="{{ $cat->id }}" data-familia="{{ $cat->familia_id ?? '' }}">{{ $cat->nombre }}</option>
                                 @endforeach
-                            </select><button type="button" class="inv-button inv-add" onclick="abrirAltaCatalogo('categoria')" aria-label="Añadir categoria"><i class="bi bi-plus-lg"></i></button></div>
+                            </select><button type="button" class="inv-button inv-add" onclick="abrirAltaCatalogo('categoria')" aria-label="Añadir categoría"><i class="bi bi-plus-lg"></i></button></div>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-sm-6">
                             <label for="marca_id" class="inv-label" >Marca</label>
                             <div class="inv-select-add"><select class="form-select" name="marca_id" id="marca_id">
                                 <option value="">Sin marca</option>
@@ -77,16 +108,17 @@
                                 @endforeach
                             </select><button type="button" class="inv-button inv-add" onclick="abrirAltaCatalogo('marca')" aria-label="Añadir marca"><i class="bi bi-plus-lg"></i></button></div>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-sm-6">
                             <label for="unidad_medida" class="inv-label" >Unidad de medida</label>
                             <div class="inv-select-add"><select name="unidad_medida" id="unidad_medida" onchange="ajustarPasoStockInventario()" class="form-select" required>
-                                <option value="" disabled selected>Seleccione una unidad...</option>
+                                <option value="" disabled selected>Seleccionar unidad</option>
                                 @foreach($unidades as $unidad)
                                     <option value="{{ $unidad->codigo }}" data-decimales="{{ $unidad->decimales }}">{{ $unidad->nombre }} ({{ $unidad->codigo }})</option>
                                 @endforeach
                             </select><button type="button" class="inv-button inv-add" onclick="abrirAltaCatalogo('unidad')" aria-label="Añadir unidad de medida"><i class="bi bi-plus-lg"></i></button></div>
                         </div>
                     </div>
+
 
                     <div id="alta-catalogo" class="inv-quick" hidden>
                         <div class="inv-quick-head"><strong id="alta-titulo"></strong><button type="button" class="inv-button inv-add" onclick="cerrarAltaCatalogo()" aria-label="Cerrar alta rápida"><i class="bi bi-x-lg"></i></button></div>
@@ -100,53 +132,43 @@
                         <p id="alta-error" class="inv-error" role="alert"></p>
                         <button type="button" id="alta-guardar" class="inv-button inv-primary" onclick="guardarAltaCatalogo()">Crear y seleccionar</button>
                     </div>
-                    <div class="mb-3">
+
+                    <div class="inv-description">
                         <label for="descripcion" class="inv-label" >Descripción</label>
                         <textarea class="form-control" name="descripcion" id="descripcion" rows="2" placeholder="Descripción opcional"></textarea>
                     </div>
-                    <fieldset class="mb-4">
-                        <legend class="inv-label" >Características <span class="fw-normal">(opcional)</span></legend>
-                        <div id="filas-atributos-producto" class="d-flex flex-column gap-2"></div>
-                        <button type="button" class="btn btn-outline-secondary btn-sm mt-2" id="agregar-atributo-producto" onclick="agregarFilaAtributoProducto()">
-                            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Añadir atributo
-                        </button>
-                        <p class="form-text mb-0">Ejemplo: Diámetro = 6 mm. Las medidas se conservan tal como las escribas.</p>
-                    </fieldset>
 
-                    <div class="row g-3 mb-4">
-                        <div class="col-md-3">
-                            <label class="inv-label" >Compra (Bs)</label>
+                            </section>
+                            <section class="inv-form-section" aria-label="Información comercial e inventario">
+                                <h6 class="inv-section-title">Comercial e inventario</h6>
+                    <div class="row g-2">
+                        <div class="col-6 col-xl-3">
+                            <label for="precio_compra" class="inv-label">Compra (Bs)</label>
                             <input type="number" step="0.01" class="form-control" name="precio_compra" id="precio_compra" min="0" placeholder="Por confirmar">
                         </div>
-                        <div class="col-md-3">
-                            <label class="inv-label" >Venta (Bs)</label>
+                        <div class="col-6 col-xl-3">
+                            <label for="precio_venta" class="inv-label">Venta (Bs)</label>
                             <input type="number" step="0.01" class="form-control" name="precio_venta" id="precio_venta" min="0" placeholder="Por confirmar">
                         </div>
-                        <div class="col-md-3">
-                            <label class="inv-label" >Stock actual</label>
+                        <div class="col-6 col-xl-3">
+                            <label for="stock_actual" class="inv-label">Stock actual</label>
                             <input type="number" class="form-control" name="stock_actual" id="stock_actual" min="0" placeholder="Por inventariar">
                         </div>
-                        <div class="col-md-3">
-                            <label class="inv-label" >Stock mínimo</label>
+                        <div class="col-6 col-xl-3">
+                            <label for="stock_minimo" class="inv-label">Stock mínimo</label>
                             <input type="number" class="form-control" name="stock_minimo" id="stock_minimo" min="0" placeholder="Sin umbral">
                         </div>
-                        <div class="mb-3">
-                            <label for="ubicacion_estante" class="inv-label" >Estante registrado (anterior)</label>
+                        <div class="col-12">
+                            <label for="ubicacion_estante" class="inv-label" >Estante o ubicación anterior</label>
                             <input type="text" class="form-control" id="ubicacion_estante" name="ubicacion_estante" placeholder="Ej: Pasillo 2, Estante B">
                         </div>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold"><i class="bi bi-camera me-1"></i> Fotografía del Producto</label>
-                        <div class="d-flex align-items-center gap-3">
-                            <!-- Cuadro de vista previa -->
-                            <img id="vista-previa-img" class="inv-preview" alt="Vista previa">
 
-                            <!-- Input con formatos permitidos -->
-                            <input type="file" class="form-control" id="imagen" name="imagen" accept="image/png, image/jpeg, image/jpg, image/webp" onchange="mostrarVistaPrevia(this)">
+                            </section>
                         </div>
-                        <div class="form-text small">Formatos aceptados: JPG, PNG, WEBP.</div>
                     </div>
+
                 </div>
 
                 <div class="modal-footer">
