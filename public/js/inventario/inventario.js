@@ -367,6 +367,24 @@ function leerFiltrosInventario() {
     return filtros;
 }
 
+// Indicadores globales: no se reducen al filtrar ni al cambiar de página.
+function calcularResumenInventario(productos) {
+    const resumen = {productos:productos.length,bajo:0,agotado:0,pendiente:0};
+    for (const p of productos) {
+        const estado = estadoFiltroStockInventario(p);
+        if (estado !== 'disponible') resumen[estado]++;
+    }
+    return resumen;
+}
+
+function actualizarResumenInventario(productos) {
+    const resumen = calcularResumenInventario(productos);
+    for (const [clave, valor] of Object.entries(resumen)) {
+        const nodo = document.getElementById('inv-total-'+clave);
+        if (nodo) nodo.textContent = new Intl.NumberFormat('es-BO').format(valor);
+    }
+}
+
 // La paginación se aplica después de buscar y filtrar el catálogo completo.
 function paginarInventario(productos, pagina, tamano) {
     const limite = [10,25,50].includes(Number(tamano)) ? Number(tamano) : 10;
@@ -381,6 +399,7 @@ function filtrarInventarioContexto(reiniciar = false) {
     const tbody = document.getElementById('tabla-inventario-body');
     const area = document.getElementById('inv-workspace');
     if (!tbody || !area || !datosProductosGlobal) return;
+    actualizarResumenInventario(datosProductosGlobal);
     const consulta = document.getElementById('buscar-inventario')?.value ?? '';
     const filtros = leerFiltrosInventario();
     const filtrados = datosProductosGlobal.filter(p => coincideFiltrosInventario(p, consulta, filtros));
@@ -521,6 +540,7 @@ function ajustarPasoStockInventario() {
         const entrada = document.getElementById(id);
         if (entrada) { entrada.step = paso; entrada.min = '0'; }
     }
+    actualizarConfirmacionExistencias();
 }
 
 
@@ -718,8 +738,9 @@ function prepararUbicacionesProducto(p) {
     document.getElementById('inv-location-add').hidden = !nuevo;
     document.getElementById('inv-location-confirm').hidden = !nuevo;
     document.getElementById('inv-conteo-completo').checked = false;
+    document.getElementById('inv-conteo-completo').disabled = true;
     document.getElementById('inv-location-note').textContent = nuevo
-        ? 'Si falta contar algún depósito, deja la confirmación desmarcada.'
+        ? 'Completa las cantidades de las ubicaciones registradas para confirmar el inventario.'
         : 'Existencias registradas. Los cambios se realizarán mediante conciliación o movimientos.';
     if (nuevo) agregarUbicacionProducto();
     else for (const fila of filas) agregarUbicacionProducto(fila, true);
@@ -742,9 +763,42 @@ function agregarUbicacionProducto(datos = {}, lectura = false) {
     for (const campo of [deposito, cantidad, estante]) campo.disabled = lectura;
     const quitar = fila.querySelector('[data-location-remove]');
     quitar.hidden = lectura;
-    quitar.onclick = () => fila.remove();
+    quitar.onclick = () => { fila.remove(); actualizarConfirmacionExistencias(true); };
+    if (!lectura) {
+        deposito.addEventListener('change', () => actualizarConfirmacionExistencias(true));
+        cantidad.addEventListener('input', () => actualizarConfirmacionExistencias(true));
+    }
     contenedor.append(fila);
     ajustarPasoStockInventario();
+    if (!lectura) actualizarConfirmacionExistencias(true);
+}
+
+// Cero es una cantidad confirmada; vacío representa un conteo pendiente.
+function permiteConfirmarExistencias(filas, unidadSeleccionada) {
+    if (!unidadSeleccionada || !filas.length) return false;
+    const usados = new Set();
+    return filas.every(fila => {
+        if (!fila.id || usados.has(fila.id) || !fila.valida || numeroInventario(fila.cantidad) === null) return false;
+        usados.add(fila.id);
+        return true;
+    });
+}
+
+function actualizarConfirmacionExistencias(reiniciar = false) {
+    const check = document.getElementById('inv-conteo-completo');
+    const nota = document.getElementById('inv-location-note');
+    const contenedor = document.getElementById('inv-location-rows');
+    if (!check || !nota || !contenedor || document.getElementById('inv-location-confirm').hidden) return;
+    const filas = [...contenedor.querySelectorAll('.inv-location-row')].map(fila => {
+        const cantidad = fila.querySelector('[data-location-stock]');
+        return {id:fila.querySelector('[data-location-depot]').value,cantidad:cantidad.value,valida:cantidad.validity.valid};
+    });
+    const permitido = permiteConfirmarExistencias(filas,Boolean(document.getElementById('unidad_medida').value));
+    check.disabled = !permitido;
+    if (!permitido || reiniciar) check.checked = false;
+    nota.textContent = permitido
+        ? 'Marca solo si ya contaste todas las existencias, incluso las de otras ubicaciones.'
+        : 'Selecciona la unidad, las ubicaciones y sus cantidades para confirmar. Puedes guardar sin hacerlo.';
 }
 
 function serializarUbicacionesProducto(formData) {

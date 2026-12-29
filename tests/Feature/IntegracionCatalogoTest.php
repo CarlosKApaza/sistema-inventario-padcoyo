@@ -211,6 +211,9 @@ class IntegracionCatalogoTest extends TestCase
         $marca = \App\Models\Marca::create(['nombre'=>'Marca inventario']);
         $this->get('/modulo/inventario')->assertOk()
             ->assertSee('id="inv-sidebar"', false)
+            ->assertSee('id="inv-total-productos"', false)
+            ->assertSee('id="inv-total-pendiente"', false)
+            ->assertSee('id="inv-conteo-completo" disabled', false)
             ->assertDontSee('id="inv-modal-filtros"', false)
             ->assertSee('id="inv-tamano-pagina"', false)
             ->assertSee('id="inv-paginas"', false)

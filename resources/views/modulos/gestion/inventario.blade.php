@@ -1,4 +1,11 @@
 <section class="inv-panel inv-workspace" id="inv-workspace" data-pagina="1">
+    <div class="inv-overview" aria-label="Resumen general del inventario">
+        <div class="inv-metric"><i class="bi bi-box-seam" aria-hidden="true"></i><div><span class="inv-metric-label">Productos</span><strong id="inv-total-productos">—</strong></div></div>
+        <div class="inv-metric"><i class="bi bi-buildings" aria-hidden="true"></i><div><span class="inv-metric-label">Ubicaciones activas</span><strong>{{ $depositos->count() }}</strong></div></div>
+        <div class="inv-metric inv-metric-warning"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><div><span class="inv-metric-label">Stock bajo</span><strong id="inv-total-bajo">—</strong></div></div>
+        <div class="inv-metric inv-metric-empty"><i class="bi bi-box" aria-hidden="true"></i><div><span class="inv-metric-label">Sin stock</span><strong id="inv-total-agotado">—</strong></div></div>
+        <div class="inv-metric"><i class="bi bi-clipboard" aria-hidden="true"></i><div><span class="inv-metric-label">Por inventariar</span><strong id="inv-total-pendiente">—</strong></div></div>
+    </div>
     <aside class="inv-sidebar" id="inv-sidebar" aria-label="Filtros del inventario">
         <div class="inv-sidebar-head">
             <span><i class="bi bi-sliders" aria-hidden="true"></i> Filtros</span>
@@ -167,7 +174,7 @@
                         </div>
                         <div class="col-sm-6">
                             <label for="unidad_medida" class="inv-label" >Unidad de medida</label>
-                            <div class="inv-select-add"><select name="unidad_medida" id="unidad_medida" onchange="ajustarPasoStockInventario()" class="form-select" required>
+                            <div class="inv-select-add"><select name="unidad_medida" id="unidad_medida" onchange="ajustarPasoStockInventario(); actualizarConfirmacionExistencias(true)" class="form-select" required>
                                 <option value="" disabled selected>Seleccionar unidad</option>
                                 @foreach($unidades as $unidad)
                                     <option value="{{ $unidad->codigo }}" data-decimales="{{ $unidad->decimales }}">{{ $unidad->nombre }} ({{ $unidad->codigo }})</option>
@@ -245,8 +252,8 @@
                                         </div>
                                     </template>
                                     <button type="button" class="inv-button" id="inv-location-add" onclick="agregarUbicacionProducto()"><i class="bi bi-plus-lg"></i> Añadir ubicación</button>
-                                    <label class="inv-location-confirm" id="inv-location-confirm"><input type="checkbox" id="inv-conteo-completo"> Confirmo que registré todas las existencias de este producto.</label>
-                                    <p class="form-text" id="inv-location-note">Si falta contar algún depósito, deja la confirmación desmarcada.</p>
+                                    <label class="inv-location-confirm" id="inv-location-confirm"><input type="checkbox" id="inv-conteo-completo" disabled aria-describedby="inv-location-note"> Inventario completo</label>
+                                    <p class="form-text" id="inv-location-note">Completa las cantidades de las ubicaciones registradas para confirmar el inventario.</p>
                                 </div>
                             </section>
                         </div>
