@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/estilos.css">
 <link rel="stylesheet" href="/css/pos.css">
 <link rel="stylesheet" href="/css/inventario.css">
+<link rel="stylesheet" href="/css/catalogos.css">
 </head>
 <body>
 <div id="dashboard-wrapper">
@@ -51,7 +52,7 @@
 <section class="nav-group" data-nav-group="administracion">
   <button type="button" class="menu-categoria group-toggle" aria-expanded="true" aria-controls="nav-administracion"><span>Administración</span><i class="bi bi-chevron-down" aria-hidden="true"></i></button>
   <div class="nav-group-body" id="nav-administracion"><ul><li><a href="?modulo=usuarios" data-module="usuarios" data-group="Administración" data-label="Usuarios y Roles"  title="Usuarios y Roles" aria-label="Usuarios y Roles"><i class="bi bi-person-badge" aria-hidden="true"></i><span class="nav-label">Usuarios y Roles</span></a></li>
-<li><a href="?modulo=configuracion" data-module="configuracion" data-group="Administración" data-label="Configuración"  title="Configuración" aria-label="Configuración"><i class="bi bi-gear" aria-hidden="true"></i><span class="nav-label">Configuración</span></a></li></ul></div>
+<li><a href="?modulo=configuracion" data-module="configuracion" data-route="/modulo/configuracion" data-group="Administración" data-label="Configuración"  title="Configuración" aria-label="Configuración"><i class="bi bi-gear" aria-hidden="true"></i><span class="nav-label">Configuración</span></a></li></ul></div>
 </section>
 </nav>
     <div class="sidebar-footer"><button class="logout-button" type="button" disabled title="Disponible al implementar autenticación" aria-label="Cerrar sesión (autenticación pendiente)"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span class="nav-label">Cerrar sesión</span></button></div>
@@ -78,5 +79,6 @@
 <script src="/js/pos/cotizacion.js"></script>
 <script src="/bootstrap.bundle.min.js"></script>
 <script src="/js/inventario/inventario.js"></script>
+<script src="/js/catalogos.js"></script>
 </body>
 </html>

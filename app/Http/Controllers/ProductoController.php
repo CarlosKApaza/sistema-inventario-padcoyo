@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Producto;
+use App\Models\Categoria;
+use App\Models\Marca;
 use App\Models\UnidadMedida;
 use App\Support\CantidadComercial;
 use App\Support\AtributosProducto;
@@ -249,6 +251,12 @@ class ProductoController extends Controller
             return $validacion->errors()->first();
         }
         $datos = $request->all();
+        if (!empty($datos['categoria_id']) && (string) $datos['categoria_id'] !== (string) $producto?->categoria_id) {
+            $cat = Categoria::find($datos['categoria_id']);
+            if ($cat?->activo === false || $cat?->familia?->activo === false) return 'Selecciona una categoría y familia activas.';
+        }
+        if (!empty($datos['marca_id']) && (string) $datos['marca_id'] !== (string) $producto?->marca_id
+            && Marca::find($datos['marca_id'])?->activo === false) return 'Selecciona una marca activa.';
         if ($producto && (array_key_exists('stock_actual', $datos) || array_key_exists('ubicacion_estante', $datos))
             && $producto->existencias()->exists()) {
             return 'Las existencias por depósito solo podrán cambiarse mediante movimientos o conciliación.';
@@ -261,7 +269,7 @@ class ProductoController extends Controller
             // Permitir conservar el texto legado, pero no introducir unidades desconocidas.
             if (!$producto || $texto !== $producto->unidad_medida) {
                 $unidad = UnidadMedida::resolver($texto);
-                if (!$unidad) {
+                if (!$unidad || $unidad->activo === false) {
                     return 'Selecciona una unidad de medida registrada.';
                 }
                 if ($producto && $producto->existencias()->exists()

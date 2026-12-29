@@ -80,6 +80,7 @@ function cargarModulo(ruta, elementoMenu) {
 function ejecutarLogicaModulo(ruta) {
   if (ruta === '/modulo/pos') { cargarProductos(); renderizarCarrito(); }
   if (ruta === '/modulo/inventario') cargarInventario();
+  if (ruta === '/modulo/configuracion') inicializarCatalogos();
   if (ruta === '/modulo/historial-cotizaciones') filtrarCotizacionesContexto();
 }
 function filtrarCotizacionesContexto() {

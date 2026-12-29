@@ -110,6 +110,7 @@ function abrirModalProducto() {
     document.getElementById('formProducto').reset();
     document.getElementById('producto_id').value = '';
     limpiarUnidadLegadaProducto();
+    prepararCatalogosActivosProducto();
     filtrarCategoriasProducto();
     cargarFilasAtributosProducto(null);
     prepararUbicacionesProducto(null);
@@ -222,6 +223,7 @@ function editarProducto(id) {
                 opcion.dataset.decimales = String(p.unidad_normalizada?.decimales ?? 0);
                 unidad.add(opcion);
             }
+            prepararCatalogosActivosProducto(p);
             unidad.value = textoUnidad || '';
             ajustarPasoStockInventario();
             const categoria = document.getElementById('categoria_id');
@@ -545,12 +547,29 @@ function ajustarPasoStockInventario() {
 
 
 // Selección dependiente: familia solo filtra categorías; no duplica la FK del producto.
+function prepararCatalogosActivosProducto(p = {}) {
+    const permitidos = {familia_producto:p.categoria?.familia_id ?? '',categoria_id:p.categoria_id ?? '',
+        marca_id:p.marca_id ?? '',unidad_medida:p.unidad_medida ?? ''};
+    for (const [id,valor] of Object.entries(permitidos)) {
+        const selector = document.getElementById(id);
+        if (!selector) continue;
+        // show() no trae categoría anidada: derivar familia desde opción existente.
+        const actual = id === 'familia_producto'
+            ? document.querySelector('#categoria_id option[value="'+Number(p.categoria_id)+'"]')?.dataset.familia ?? valor : valor;
+        selector.dataset.catalogoActual = String(actual);
+        for (const opcion of selector.querySelectorAll('[data-inactivo]')) {
+            opcion.disabled = opcion.hidden = opcion.value !== String(actual);
+        }
+    }
+}
+
 function filtrarCategoriasProducto(seleccion = '') {
     const familia = document.getElementById('familia_producto');
     const categoria = document.getElementById('categoria_id');
     if (!familia || !categoria) return;
     for (const opcion of categoria.options) {
-        const visible = opcion.value === '' || opcion.dataset.familia === familia.value;
+        const visible = opcion.value === '' || (opcion.dataset.familia === familia.value
+            && (!opcion.dataset.inactivo || opcion.value === categoria.dataset.catalogoActual));
         opcion.hidden = !visible;
         opcion.disabled = !visible;
     }

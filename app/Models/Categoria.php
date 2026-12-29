@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Categoria extends Model
 {
+    protected $casts = ['activo' => 'boolean'];
+
     protected $fillable = ['nombre', 'familia_id'];
 
     protected $hidden = ['familia_clave'];

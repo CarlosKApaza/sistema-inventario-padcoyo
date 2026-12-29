@@ -11,7 +11,7 @@ class UnidadMedida extends Model
 
     protected $fillable = ['codigo', 'nombre', 'decimales'];
 
-    protected $casts = ['decimales' => 'integer'];
+    protected $casts = ['decimales' => 'integer', 'activo' => 'boolean'];
 
     public function productos(): HasMany
     {

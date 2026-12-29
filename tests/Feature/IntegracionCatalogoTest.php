@@ -245,4 +245,27 @@ class IntegracionCatalogoTest extends TestCase
         $this->expectException(\Illuminate\Database\QueryException::class);
         Categoria::create(['nombre'=>'Legada']);
     }
+
+    public function test_administrador_protege_referencias_y_desactiva_marca(): void
+    {
+        $m = $this->postJson('/api/catalogos/marca',['nombre'=>'Marca prueba'])->assertOk()->json('registro.id');
+        $this->postJson('/api/productos',['nombre'=>'Producto','unidad_medida'=>'PZA','marca_id'=>$m])->assertOk();
+        $p = Producto::sole();
+        $this->deleteJson('/api/catalogos/marca/'.$m)->assertStatus(409);
+        $this->patchJson('/api/catalogos/marca/'.$m,['nombre'=>'Renombrada','activo'=>false])->assertOk();
+        $this->postJson('/api/productos',['nombre'=>'Otro','unidad_medida'=>'PZA','marca_id'=>$m])->assertStatus(422);
+        $this->patchJson('/api/productos/'.$p->id,['nombre'=>'Editado','marca_id'=>$m])->assertOk();
+        $this->assertEquals($m,$p->fresh()->marca_id);
+        $this->getJson('/api/catalogos/marca')->assertOk()->assertJsonPath('registros.0.referencias',1);
+    }
+
+    public function test_administrador_elimina_registro_libre_y_protege_unidades_base(): void
+    {
+        $m = $this->postJson('/api/catalogos/marca',['nombre'=>'Libre'])->assertOk()->json('registro.id');
+        $this->deleteJson('/api/catalogos/marca/'.$m)->assertOk();
+        $u = UnidadMedida::where('codigo','PZA')->firstOrFail();
+        $this->deleteJson('/api/catalogos/unidad/'.$u->id)->assertStatus(409);
+        $this->get('/modulo/configuracion')->assertOk()->assertSee('id="cat-workspace"',false);
+        $this->withServerVariables(['REMOTE_ADDR'=>'192.168.1.50'])->deleteJson('/api/catalogos/unidad/'.$u->id)->assertStatus(403);
+    }
 }

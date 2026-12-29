@@ -22,7 +22,7 @@ Route::apiResource('marcas', MarcaController::class);
 Route::apiResource('productos', ProductoController::class);
 
 Route::post('/catalogos/{tipo}', [\App\Http\Controllers\AltaCatalogoController::class, 'store'])
-    ->whereIn('tipo', ['familia', 'categoria', 'marca', 'unidad'])
+    ->whereIn('tipo', ['familia', 'categoria', 'marca', 'unidad', 'deposito'])
     ->middleware('throttle:60,1');
 
 // Route::get('/productos', function () {
@@ -30,3 +30,7 @@ Route::post('/catalogos/{tipo}', [\App\Http\Controllers\AltaCatalogoController::
 //     return Producto::with(['categoria', 'marca'])->get(); 
 // });
 
+
+Route::get('/catalogos/{tipo}', [\App\Http\Controllers\AdministrarCatalogoController::class,'index'])->whereIn('tipo',['familia','categoria','marca','unidad','deposito']);
+Route::patch('/catalogos/{tipo}/{id}', [\App\Http\Controllers\AdministrarCatalogoController::class,'update'])->whereIn('tipo',['familia','categoria','marca','unidad','deposito'])->whereNumber('id')->middleware('throttle:60,1');
+Route::delete('/catalogos/{tipo}/{id}', [\App\Http\Controllers\AdministrarCatalogoController::class,'destroy'])->whereIn('tipo',['familia','categoria','marca','unidad','deposito'])->whereNumber('id')->middleware('throttle:60,1');

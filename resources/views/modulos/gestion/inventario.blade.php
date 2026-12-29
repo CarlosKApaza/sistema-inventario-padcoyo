@@ -150,7 +150,7 @@
                             <div class="inv-select-add"><select id="familia_producto" class="form-select" onchange="filtrarCategoriasProducto()">
                                 <option value="">Sin familia</option>
                                 @foreach($familias as $familia)
-                                    <option value="{{ $familia->id }}">{{ $familia->nombre }}</option>
+                                    <option value="{{ $familia->id }}" @if($familia->activo === false) data-inactivo="1" @endif>{{ $familia->nombre }}{{ $familia->activo === false ? ' (inactiva)' : '' }}</option>
                                 @endforeach
                             </select><button type="button" class="inv-button inv-add" onclick="abrirAltaCatalogo('familia')" aria-label="Añadir familia"><i class="bi bi-plus-lg"></i></button></div>
                         </div>
@@ -159,7 +159,7 @@
                             <div class="inv-select-add"><select class="form-select" name="categoria_id" id="categoria_id">
                                 <option value="">Seleccionar categoría</option>
                                 @foreach($categorias as $cat)
-                                    <option value="{{ $cat->id }}" data-familia="{{ $cat->familia_id ?? '' }}">{{ $cat->nombre }}</option>
+                                    <option value="{{ $cat->id }}" data-familia="{{ $cat->familia_id ?? '' }}" @if($cat->activo === false || $cat->familia?->activo === false) data-inactivo="1" @endif>{{ $cat->nombre }}{{ $cat->activo === false || $cat->familia?->activo === false ? ' (inactiva)' : '' }}</option>
                                 @endforeach
                             </select><button type="button" class="inv-button inv-add" onclick="abrirAltaCatalogo('categoria')" aria-label="Añadir categoría"><i class="bi bi-plus-lg"></i></button></div>
                         </div>
@@ -168,7 +168,7 @@
                             <div class="inv-select-add"><select class="form-select" name="marca_id" id="marca_id">
                                 <option value="">Sin marca</option>
                                 @foreach($marcas as $mar)
-                                    <option value="{{ $mar->id }}">{{ $mar->nombre }}</option>
+                                    <option value="{{ $mar->id }}" @if($mar->activo === false) data-inactivo="1" @endif>{{ $mar->nombre }}{{ $mar->activo === false ? ' (inactiva)' : '' }}</option>
                                 @endforeach
                             </select><button type="button" class="inv-button inv-add" onclick="abrirAltaCatalogo('marca')" aria-label="Añadir marca"><i class="bi bi-plus-lg"></i></button></div>
                         </div>
@@ -177,7 +177,7 @@
                             <div class="inv-select-add"><select name="unidad_medida" id="unidad_medida" onchange="ajustarPasoStockInventario(); actualizarConfirmacionExistencias(true)" class="form-select" required>
                                 <option value="" disabled selected>Seleccionar unidad</option>
                                 @foreach($unidades as $unidad)
-                                    <option value="{{ $unidad->codigo }}" data-decimales="{{ $unidad->decimales }}">{{ $unidad->nombre }} ({{ $unidad->codigo }})</option>
+                                    <option value="{{ $unidad->codigo }}" data-decimales="{{ $unidad->decimales }}" @if($unidad->activo === false) data-inactivo="1" @endif>{{ $unidad->nombre }} ({{ $unidad->codigo }}){{ $unidad->activo === false ? ' (inactiva)' : '' }}</option>
                                 @endforeach
                             </select><button type="button" class="inv-button inv-add" onclick="abrirAltaCatalogo('unidad')" aria-label="Añadir unidad de medida"><i class="bi bi-plus-lg"></i></button></div>
                         </div>

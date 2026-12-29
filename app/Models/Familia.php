@@ -9,6 +9,8 @@ class Familia extends Model
 {
     protected $table = 'familias';
 
+    protected $casts = ['activo' => 'boolean'];
+
     protected $fillable = ['nombre'];
 
     public function categorias(): HasMany
