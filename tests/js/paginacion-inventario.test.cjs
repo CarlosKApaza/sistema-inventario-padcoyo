@@ -20,5 +20,5 @@ test('recalcula limites al filtrar o eliminar y admite resultado vacio',()=>{
 test('opciones 10 25 50 y normalizacion de limites',()=>{
     assert.equal(paginar(55,2,50).filas.length,5);
     assert.equal(paginar(55,2,25).desde,26);
-    assert.equal(paginar(55,0,17).filas.length,10);
+    assert.equal(paginar(55,0,17).filas.length,25);
 });

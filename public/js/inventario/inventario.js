@@ -387,7 +387,7 @@ function actualizarResumenInventario(productos) {
 
 // La paginación se aplica después de buscar y filtrar el catálogo completo.
 function paginarInventario(productos, pagina, tamano) {
-    const limite = [10,25,50].includes(Number(tamano)) ? Number(tamano) : 10;
+    const limite = [10,25,50].includes(Number(tamano)) ? Number(tamano) : 25;
     const paginas = Math.max(1, Math.ceil(productos.length / limite));
     const actual = Math.min(paginas, Math.max(1, Math.floor(Number(pagina) || 1)));
     const inicio = (actual - 1) * limite;

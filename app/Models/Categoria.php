@@ -10,6 +10,8 @@ class Categoria extends Model
 {
     protected $fillable = ['nombre', 'familia_id'];
 
+    protected $hidden = ['familia_clave'];
+
     public function familia(): BelongsTo
     {
         return $this->belongsTo(Familia::class);

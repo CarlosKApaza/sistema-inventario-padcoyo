@@ -36,8 +36,12 @@ class AltaCatalogoController extends Controller
         try {
             return DB::transaction(function () use ($tipo, $datos) {
                 if ($tipo === 'categoria') {
-                    $registro = Categoria::where('nombre', $datos['nombre'])->lockForUpdate()->first();
-                    if ($registro && $registro->familia_id === null) {
+                    $registro = Categoria::where('nombre', $datos['nombre'])
+                        ->where('familia_id', $datos['familia_id'])->lockForUpdate()->first();
+                    $legada = $registro ? null : Categoria::where('nombre', $datos['nombre'])
+                        ->whereNull('familia_id')->lockForUpdate()->first();
+                    if ($legada) {
+                        $registro = $legada;
                         if (!($datos['vincular_legada'] ?? false)) {
                             return response()->json([
                                 'message' => 'Esta categoría ya existe sin familia. Vincularla afectará a todos sus productos.',
@@ -46,8 +50,6 @@ class AltaCatalogoController extends Controller
                             ], 409);
                         }
                         $registro->update(['familia_id' => $datos['familia_id']]);
-                    } elseif ($registro && (int) $registro->familia_id !== (int) $datos['familia_id']) {
-                        return response()->json(['message' => 'El nombre ya pertenece a otra familia. Por ahora debe ser único.'], 409);
                     } elseif (!$registro) {
                         $registro = Categoria::create(['nombre' => $datos['nombre'], 'familia_id' => $datos['familia_id']]);
                     }

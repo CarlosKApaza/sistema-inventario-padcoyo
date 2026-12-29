@@ -122,7 +122,10 @@ class IntegracionCatalogoTest extends TestCase
         $this->postJson('/api/catalogos/categoria', $datos + ['vincular_legada'=>true])->assertOk();
         $this->assertEquals($f->id, $cat->fresh()->familia_id);
         $otra = Familia::where('id','!=',$f->id)->firstOrFail();
-        $this->postJson('/api/catalogos/categoria', ['nombre'=>'Fierros','familia_id'=>$otra->id])->assertStatus(409);
+        $nueva = $this->postJson('/api/catalogos/categoria', ['nombre'=>'Fierros','familia_id'=>$otra->id])->assertOk()->json('registro.id');
+        $this->assertNotEquals($cat->id, $nueva);
+        $this->assertEquals($f->id, $cat->fresh()->familia_id);
+        $this->assertEquals(2, Categoria::where('nombre','Fierros')->count());
     }
 
     public function test_rechaza_alias_reservados_y_alta_desde_lan(): void
@@ -216,6 +219,7 @@ class IntegracionCatalogoTest extends TestCase
             ->assertSee('id="inv-conteo-completo" disabled', false)
             ->assertDontSee('id="inv-modal-filtros"', false)
             ->assertSee('id="inv-tamano-pagina"', false)
+            ->assertSee('<option value="25" selected>25</option>', false)
             ->assertSee('id="inv-paginas"', false)
             ->assertSee('data-inv-filter="familia"', false)
             ->assertSee('data-inv-filter="categoria"', false)
@@ -225,5 +229,20 @@ class IntegracionCatalogoTest extends TestCase
             ->assertSee('Mangueras filtro')->assertSee($marca->nombre)
             ->assertSee('Depósito Barrio Libertadores')
             ->assertSee('Sin depósito registrado')->assertSee('Por inventariar');
+    }
+
+    public function test_bd_impide_duplicados_en_misma_familia(): void
+    {
+        $familia = Familia::firstOrFail();
+        Categoria::create(['nombre'=>'Accesorios','familia_id'=>$familia->id]);
+        $this->expectException(\Illuminate\Database\QueryException::class);
+        Categoria::create(['nombre'=>'Accesorios','familia_id'=>$familia->id]);
+    }
+
+    public function test_bd_impide_duplicados_legados_sin_familia(): void
+    {
+        Categoria::create(['nombre'=>'Legada']);
+        $this->expectException(\Illuminate\Database\QueryException::class);
+        Categoria::create(['nombre'=>'Legada']);
     }
 }
