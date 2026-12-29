@@ -136,14 +136,14 @@
 .inv-workspace .inv-table { font-size:11px; table-layout:fixed; min-width:790px; }
 .inv-workspace .inv-table th,.inv-workspace .inv-table td { padding:5px 6px; overflow:hidden; text-overflow:ellipsis; }
 .inv-workspace .inv-table td:not(:first-child) { white-space:nowrap; }
-.inv-workspace .inv-table th:nth-child(1) { width:24%; }
+.inv-workspace .inv-table th:nth-child(1) { width:22%; }
 .inv-workspace .inv-table th:nth-child(2) { width:6%; }
-.inv-workspace .inv-table th:nth-child(3) { width:12%; }
+.inv-workspace .inv-table th:nth-child(3) { width:11%; }
 .inv-workspace .inv-table th:nth-child(4) { width:10%; }
-.inv-workspace .inv-table th:nth-child(5) { width:17%; }
+.inv-workspace .inv-table th:nth-child(5) { width:16%; }
 .inv-workspace .inv-table th:nth-child(6),.inv-workspace .inv-table th:nth-child(7) { width:8%; }
-.inv-workspace .inv-table th:nth-child(8) { width:9%; }
-.inv-workspace .inv-table th:nth-child(9) { width:6%; }
+.inv-workspace .inv-table th:nth-child(8) { width:11%; }
+.inv-workspace .inv-table th:nth-child(9) { width:8%; }
 .inv-workspace .inv-product { min-width:0; gap:6px; }
 .inv-workspace .inv-thumb { width:26px; height:26px; }
 .inv-workspace .inv-product-text { min-width:0; flex:1; gap:0; }

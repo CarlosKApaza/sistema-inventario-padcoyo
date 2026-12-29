@@ -85,6 +85,7 @@ function renderizarTablaInventario(productos, tbody) {
         const etiqueta = document.createElement('span');
         etiqueta.className = 'inv-stock ' + estado.clase;
         etiqueta.textContent = estado.texto;
+        stock.title = estado.texto;
         stock.append(etiqueta);
         fila.append(stock);
         const acciones = document.createElement('td');
@@ -386,6 +387,7 @@ function filtrarInventarioContexto(reiniciar = false) {
     const pagina = paginarInventario(filtrados, reiniciar === true ? 1 : area.dataset.pagina,
         document.getElementById('inv-tamano-pagina').value);
     area.dataset.pagina = String(pagina.pagina);
+    if (reiniciar === true) area.querySelector('.inv-table-wrap').scrollTop = 0;
     renderizarTablaInventario(pagina.filas, tbody);
     if (!filtrados.length) tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-4">No encontramos productos.</td></tr>';
     document.getElementById('inv-resultados').textContent = pagina.desde + '–' + pagina.hasta + ' de ' + filtrados.length + ' productos';
