@@ -1,0 +1,23 @@
+# Fase 3 — Importación de inventario PADCOYO
+
+## 3.1 Preparación validada — 29/12/2026
+
+Evidencia de terminal proporcionada por el usuario:
+- PHP 8.2.12, PhpSpreadsheet 5.14.0 instalado; composer check-platform-reqs satisfactorio.
+- Actualización controlada: Laravel 12.78.0, Symfony HTTP Foundation 7.4.27; composer audit pasa de 121 avisos a ninguno en ese momento. Dependencias verificadas en commit 8105173.
+- PHP: 63 pruebas aprobadas, 434 aserciones. JS: 17 pruebas aprobadas, ningún fallo. Con ello se completa la validación automatizada pendiente de fase 2.
+- Nueva base MariaDB independiente padcoyo_2027: conexión comprobada, migrate desde cero ejecutado con éxito, 22 migraciones Ran en lote 1. FamiliaSeeder, UnidadMedidaSeeder y DepositoSeeder ejecutados sin errores. Pendiente confirmar conteos reales de registros y revisión en navegador.
+- Variable temporal DB_DATABASE retirada; archivo .env no modificado. Conservar bases sistema_ferreteria_padcoyo y padcoyo_pruebas; no borrar ni ejecutar migrate:fresh sobre ellas.
+- No se ha importado ningún producto real todavía. No exponer aplicación sin autenticación a LAN/Internet.
+
+## 3.2–3.6 Próximos pasos
+
+Contrato acordado en docs/README_28-12-2026-CONTINUIDAD_PADCOYO.md: XLSX con hojas por familia y 11 columnas nombre, descripcion, categoria, marca, unidad_medida, precio_compra, precio_venta, stock_actual, stock_minimo, ubicacion_estante, atributos. La versión actual del archivo todavía debe recibirse y comprobarse.
+
+1. Lectura y diagnóstico sin escrituras, incluyendo filas ocultas por filtros e ignorando filas realmente vacías. No evaluar fórmulas externas ni subir archivos privados al repositorio.
+2. Validar y normalizar por hoja/fila. No sustituir datos pendientes por cero ni inventar correspondencias de ubicaciones/unidades.
+3. Vista previa de altas, coincidencias, conflictos, errores y catálogos a crear. No fusionar productos ambiguos; el código permanente no se deriva de la fila.
+4. Confirmación e importación transaccional con historial de precios y protección contra duplicados. No eliminar registros ausentes ni sobrescribir stock existente por reimportación.
+5. Verificar conteos, precios y ubicaciones en Inventario y POS; permitir consulta aunque stock esté pendiente, sin habilitar cobro definitivo. Mantener el archivo original y respaldos fuera del repositorio.
+
+Los retoques visuales pendientes permanecen en docs/FASE_2_CATALOGO.md y no bloquean el importador.
