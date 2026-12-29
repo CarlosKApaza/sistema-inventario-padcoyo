@@ -1,118 +1,131 @@
 // Controles contextuales del POS. Se inicializan al cargar su vista.
+function leerFiltrosPOS() {
+    const filtros = {familia: [], categoria: [], marca: []};
+    document.querySelectorAll('#pos-modal-filtros [data-pos-filter]:checked').forEach(input => {
+        filtros[input.dataset.posFilter].push(input.value);
+    });
+    return filtros;
+}
+
 function inicializarControlesPOS() {
     const area = document.querySelector('.pos-catalogo');
-
-    if (!area || area.dataset.controlesListos) {
-        return;
-    }
-
+    if (!area || area.dataset.controlesListos) return;
     area.dataset.controlesListos = 'true';
-
     const buscador = document.getElementById('buscar-pos');
-    const categoria = document.getElementById('filtro-categoria');
-    const marca = document.getElementById('filtro-marca');
     const track = document.getElementById('pos-categorias');
     const anterior = document.getElementById('pos-categorias-anterior');
     const siguiente = document.getElementById('pos-categorias-siguiente');
     const botonFiltros = document.getElementById('pos-toggle-filtros');
-    const panelFiltros = document.getElementById('pos-panel-filtros');
-    let esperaBusqueda;
+    const modal = document.getElementById('pos-modal-filtros');
+    const buscarFiltro = document.getElementById('pos-buscar-filtro');
+    const opciones = [...modal.querySelectorAll('[data-pos-filter-group]')];
+    const checks = [...modal.querySelectorAll('[data-pos-filter]')];
+    const tabs = [...modal.querySelectorAll('[data-pos-filter-tab]')];
+    let grupo = 'familia', esperaBusqueda;
+
+    function actualizarOpciones() {
+        const consulta = normalizarConsulta(buscarFiltro.value);
+        let visibles = 0;
+        for (const opcion of opciones) {
+            opcion.hidden = opcion.dataset.posFilterGroup !== grupo ||
+                !normalizarConsulta(opcion.textContent).includes(consulta);
+            if (!opcion.hidden) visibles++;
+        }
+        modal.querySelector('#pos-filtro-sin-opciones').hidden = visibles > 0;
+    }
 
     function aplicarFiltros() {
         clearTimeout(esperaBusqueda);
-
-        const lista = area.querySelector('.productos-scroll-area');
-        lista.scrollTop = 0;
-
-        filtrarProductos();
-
-        botonFiltros.classList.toggle('has-filter', marca.value !== '');
-    }
-
-    function seleccionarCategoria(valor) {
-        categoria.value = valor;
-
+        if (!area.isConnected) return;
+        area.querySelector('.productos-scroll-area').scrollTop = 0;
+        const filtros = leerFiltrosPOS();
+        const total = Object.values(filtros).reduce((n, lista) => n + lista.length, 0);
+        botonFiltros.classList.toggle('has-filter', total > 0);
+        const contador = document.getElementById('pos-filtros-contador');
+        contador.hidden = total === 0;
+        contador.textContent = total;
+        modal.querySelector('#pos-filtros-resumen').textContent = total + ' seleccionados';
+        modal.querySelector('#pos-limpiar-filtros').disabled = total === 0;
         track.querySelectorAll('[data-categoria]').forEach(boton => {
-            const seleccionado = boton.dataset.categoria === valor;
-            boton.classList.toggle('is-active', seleccionado);
-            boton.setAttribute('aria-pressed', String(seleccionado));
+            const valor = boton.dataset.categoria;
+            const activo = valor === '' ? total === 0 : filtros.categoria.includes(valor);
+            boton.classList.toggle('is-active', activo);
+            boton.setAttribute('aria-pressed', String(activo));
         });
-
-        aplicarFiltros();
+        filtrarProductos();
     }
 
     function actualizarFlechas() {
         anterior.disabled = track.scrollLeft <= 1;
         siguiente.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
     }
-
     function desplazarCategorias(direccion) {
         const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        track.scrollBy({
-            left: direccion * Math.max(100, track.clientWidth * 0.65),
-            behavior: reducido ? 'auto' : 'smooth'
-        });
+        track.scrollBy({left: direccion * Math.max(100, track.clientWidth * 0.65), behavior: reducido ? 'auto' : 'smooth'});
     }
-
     buscador.addEventListener('input', () => {
         clearTimeout(esperaBusqueda);
-        esperaBusqueda = setTimeout(() => {
-            if (area.isConnected) {
-                aplicarFiltros();
-            }
-        }, 180);
+        esperaBusqueda = setTimeout(aplicarFiltros, 180);
     });
-
     buscador.addEventListener('keydown', event => {
-        if (event.key === 'Enter') {
-            event.preventDefault();
-            aplicarFiltros();
-        }
+        if (event.key === 'Enter') { event.preventDefault(); aplicarFiltros(); }
     });
-
     track.addEventListener('click', event => {
         const boton = event.target.closest('[data-categoria]');
-
-        if (boton) {
-            seleccionarCategoria(boton.dataset.categoria);
+        if (!boton) return;
+        const valor = boton.dataset.categoria;
+        for (const input of checks) {
+            if (!valor) input.checked = false;
+            else if (input.dataset.posFilter === 'categoria') input.checked = input.value === valor;
         }
+        aplicarFiltros();
     });
-
-    track.addEventListener('scroll', actualizarFlechas, { passive: true });
+    track.addEventListener('scroll', actualizarFlechas, {passive:true});
     anterior.addEventListener('click', () => desplazarCategorias(-1));
     siguiente.addEventListener('click', () => desplazarCategorias(1));
 
     botonFiltros.addEventListener('click', () => {
-        panelFiltros.hidden = !panelFiltros.hidden;
-        botonFiltros.setAttribute('aria-expanded', String(!panelFiltros.hidden));
+        actualizarOpciones();
+        bootstrap.Modal.getOrCreateInstance(modal).show(botonFiltros);
     });
-
-    marca.addEventListener('change', aplicarFiltros);
-
-    document.getElementById('pos-limpiar-filtros').addEventListener('click', () => {
-        buscador.value = '';
-        marca.value = '';
-        seleccionarCategoria('');
+    modal.addEventListener('shown.bs.modal', () => buscarFiltro.focus());
+    modal.addEventListener('hidden.bs.modal', () => { if (botonFiltros.isConnected) botonFiltros.focus(); });
+    for (const tab of tabs) {
+        tab.addEventListener('click', () => {
+            grupo = tab.dataset.posFilterTab;
+            for (const otro of tabs) otro.setAttribute('aria-pressed', String(otro === tab));
+            buscarFiltro.value = '';
+            buscarFiltro.placeholder = 'Buscar ' + tab.textContent.trim().toLowerCase() + '...';
+            actualizarOpciones();
+        });
+    }
+    buscarFiltro.addEventListener('input', actualizarOpciones);
+    modal.addEventListener('change', event => {
+        if (event.target.matches('[data-pos-filter]')) aplicarFiltros();
     });
-
+    modal.querySelector('#pos-limpiar-filtros').addEventListener('click', () => {
+        for (const input of checks) input.checked = false;
+        buscarFiltro.value = '';
+        actualizarOpciones();
+        aplicarFiltros();
+    });
+    aplicarFiltros();
+    actualizarOpciones();
     requestAnimationFrame(actualizarFlechas);
-
     if (typeof ResizeObserver !== 'undefined') {
         const observador = new ResizeObserver(actualizarFlechas);
         observador.observe(track);
-
-        // Desconectar al salir del módulo para evitar observadores acumulados.
         const salida = new MutationObserver(() => {
             if (!area.isConnected) {
                 observador.disconnect();
                 salida.disconnect();
                 clearTimeout(esperaBusqueda);
+                bootstrap.Modal.getInstance(modal)?.dispose();
             }
         });
-        salida.observe(document.getElementById('area-trabajo'), { childList: true });
+        salida.observe(document.getElementById('area-trabajo'), {childList:true});
     }
 }
-
 
 function cargarProductos() {
     const contenedor = document.getElementById('contenedor-productos');
@@ -488,49 +501,24 @@ function verDetallesProducto(id) {
 }
 
 // buscador 
+// OR dentro de cada grupo y AND entre grupos. La familia procede de la categoría real.
+function coincideFiltrosPOS(p, consulta, filtros) {
+    const campos = [p.nombre, p.codigo, p.marca?.nombre, p.categoria?.nombre, p.descripcion,
+        ...Object.entries(p.atributos ?? {}).flat()];
+    const texto = normalizarConsulta(campos.filter(Boolean).join(' '));
+    return normalizarConsulta(consulta).split(/\s+/).every(palabra => texto.includes(palabra))
+        && (!filtros.familia.length || filtros.familia.includes(String(p.categoria?.familia_id ?? '')))
+        && (!filtros.categoria.length || filtros.categoria.includes(String(p.categoria_id ?? '')))
+        && (!filtros.marca.length || filtros.marca.includes(String(p.marca_id ?? '')));
+}
+
 function filtrarProductos() {
     const contenedor = document.getElementById('contenedor-productos');
-
-    // Si no estamos en la pestaña del POS o la memoria RAM está vacía, no hacemos nada
     if (!contenedor || !datosProductosGlobal) return;
-
-    // 1. Capturamos lo que el usuario seleccionó o escribió en la pantalla
-    const textoBusqueda = normalizarConsulta(document.getElementById('buscar-pos')?.value);
-    const categoriaSeleccionada = document.getElementById('filtro-categoria') ? document.getElementById('filtro-categoria').value : '';
-    const marcaSeleccionada = document.getElementById('filtro-marca') ? document.getElementById('filtro-marca').value : '';
-
-    // 2. Filtramos el arreglo de la memoria RAM cruzando las 3 condiciones
-    const productosFiltrados = datosProductosGlobal.filter(p => {
-
-        // Condición A: ¿El nombre o el código coinciden con lo escrito?
-        const campos = [
-            p.nombre,
-            p.codigo,
-            p.marca?.nombre,
-            p.descripcion,
-            ...Object.entries(p.atributos ?? {}).flat()
-        ];
-
-        const textoProducto = normalizarConsulta(campos.filter(Boolean).join(' '));
-        const coincideTexto = textoBusqueda.split(/\s+/).every(palabra => textoProducto.includes(palabra));
-
-        // Condición B: ¿Está en la categoría seleccionada? (Si está vacío, pasan todos)
-        const coincideCategoria = categoriaSeleccionada === "" ||
-            String(p.categoria_id) === categoriaSeleccionada;
-
-        // Condición C: ¿Es de la marca seleccionada? (Si está vacío, pasan todos)
-        const coincideMarca = marcaSeleccionada === "" ||
-            String(p.marca_id) === marcaSeleccionada;
-
-        // El producto pasa el filtro SOLO si cumple las 3 condiciones al mismo tiempo
-        return coincideTexto && coincideCategoria && coincideMarca;
-    });
-
-    // 3. Redibujamos las tarjetas en la pantalla usando la misma función que ya tenías
+    const consulta = document.getElementById('buscar-pos')?.value ?? '';
+    const filtros = leerFiltrosPOS();
+    const productosFiltrados = datosProductosGlobal.filter(p => coincideFiltrosPOS(p, consulta, filtros));
     renderizarTarjetasProductos(productosFiltrados, contenedor);
-
     const estado = document.getElementById('pos-resultados');
-    if (estado) {
-        estado.textContent = productosFiltrados.length + ' productos encontrados';
-    }
+    if (estado) estado.textContent = productosFiltrados.length + ' productos encontrados';
 }

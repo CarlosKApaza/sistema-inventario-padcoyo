@@ -75,7 +75,7 @@
 /* 02 — Buscador contextual y filtros */
 
 .pos-toolbar .context-search {
-    flex: 1;
+    flex: 0 1 440px;
     min-width: 0;
     min-height: var(--pos-alto-control);
     padding: 5px 12px;
@@ -113,32 +113,30 @@
     border-color: var(--coral);
 }
 
-.pos-filter-panel {
-    display: flex;
-    align-items: flex-end;
-    gap: 12px;
-    padding: 12px;
-    background: var(--blanco-calido);
-    border: 1px solid var(--borde-suave);
-    border-radius: var(--pos-radio-control);
-    flex-shrink: 0;
-}
-
-.pos-filter-panel[hidden] {
-    display: none;
-}
-
-.pos-filter-field {
-    flex: 1;
-    min-width: 0;
-}
-
-.pos-filter-field label {
-    display: block;
-    margin-bottom: 4px;
-    font-size: 12px;
-    font-weight: 500;
-}
+.pos-filter-count { background:var(--grafito); color:#fff; border-radius:12px; min-width:20px; padding:1px 6px; font-size:11px; text-align:center; }
+.pos-filters-modal .modal-dialog { --bs-modal-width:400px; }
+.pos-filters-modal .modal-content { border:1px solid var(--borde-suave); border-radius:12px; background:var(--blanco-calido); color:var(--grafito); }
+.pos-filters-modal .modal-header,.pos-filters-modal .modal-footer { padding:12px 16px; border-color:var(--borde-suave); background:#fff; }
+.pos-filters-modal .modal-title { font-size:16px; font-weight:600; }
+.pos-filters-modal .modal-body { padding:12px 16px; min-height:0; }
+.pos-filter-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; background:var(--nube); border-radius:8px; padding:4px; }
+.pos-filter-tabs button { border:1px solid transparent; background:transparent; color:var(--grafito); font-size:12px; border-radius:6px; padding:7px 4px; }
+.pos-filter-tabs button[aria-pressed="true"] { background:#fff; border-color:var(--borde-suave); font-weight:600; }
+.pos-filter-search { display:flex; align-items:center; gap:8px; border:1px solid var(--borde-suave); border-radius:7px; padding:7px 10px; background:#fff; margin:10px 0 6px; }
+.pos-filter-search input { border:0; outline:0; background:transparent; width:100%; min-width:0; font-size:13px; }
+.pos-filter-search:focus-within { border-color:var(--coral); }
+.pos-filter-options { height:min(245px,32dvh); overflow-y:auto; overscroll-behavior:contain; }
+.pos-filter-option { display:flex; gap:10px; align-items:center; cursor:pointer; padding:8px 6px; border-radius:6px; font-size:13px; }
+.pos-filter-option:hover { background:var(--nube); }
+.pos-filter-option input { width:16px; height:16px; accent-color:var(--coral); flex:none; }
+.pos-filter-option[hidden],.pos-filter-count[hidden],.pos-filter-empty[hidden] { display:none!important; }
+.pos-filter-empty { color:#68717e; font-size:12px; padding:14px 6px; }
+.pos-filters-modal .modal-footer { justify-content:space-between; }
+.pos-filter-clear { border:0; background:transparent; color:var(--grafito); border-radius:6px; font-size:12px; padding:6px; }
+.pos-filter-clear:hover:not(:disabled) { background:var(--nube); }
+.pos-filter-clear:disabled { opacity:.45; }
+.pos-filter-summary { font-size:11px; color:#68717e; }
+@media(max-width:575px) { .pos-toolbar .context-search { flex:1 1 auto; } }
 
 /* 03 — Categorías rápidas: datos reales de Laravel */
 

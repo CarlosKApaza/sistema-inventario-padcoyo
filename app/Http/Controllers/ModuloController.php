@@ -17,8 +17,8 @@ class ModuloController extends Controller
         $categorias = Categoria::all();
         $marcas = Marca::all();
 
-        // Ahora busca el archivo dentro de la carpeta 'ventas'
-        return view('modulos.ventas.pos', compact('categorias', 'marcas'));
+        $familias = Familia::orderBy('nombre')->get();
+        return view('modulos.ventas.pos', compact('categorias', 'marcas', 'familias'));
     }
 
     public function historialVentas()

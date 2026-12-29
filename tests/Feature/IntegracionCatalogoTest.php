@@ -138,4 +138,22 @@ class IntegracionCatalogoTest extends TestCase
         $this->assertSame('P-000002', Producto::findOrFail(1)->codigo);
         $this->assertSame('P-000002-1', Producto::findOrFail(2)->codigo);
     }
+
+    public function test_pos_muestra_tres_grupos_de_filtros_reales(): void
+    {
+        $familia = Familia::where('nombre', 'Plomería')->firstOrFail();
+        $categoria = Categoria::create(['nombre'=>'Mangueras prueba', 'familia_id'=>$familia->id]);
+        $marca = \App\Models\Marca::create(['nombre'=>'Marca filtro']);
+        $this->get('/modulo/pos')->assertOk()
+            ->assertSee('id="pos-modal-filtros"', false)
+            ->assertSee('data-pos-filter="familia"', false)
+            ->assertSee('data-pos-filter="categoria"', false)
+            ->assertSee('data-pos-filter="marca"', false)
+            ->assertSee('Mangueras prueba')->assertSee('Marca filtro')
+            ->assertDontSee('id="pos-panel-filtros"', false);
+        $this->postJson('/api/productos', ['nombre'=>'Manguera','unidad_medida'=>'M',
+            'categoria_id'=>$categoria->id,'marca_id'=>$marca->id])->assertOk();
+        $this->getJson('/api/productos')->assertOk()
+            ->assertJsonPath('0.categoria.familia_id', $familia->id);
+    }
 }

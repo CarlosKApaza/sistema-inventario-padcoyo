@@ -5,28 +5,13 @@
             <div class="context-search">
                 <i class="bi bi-search" aria-hidden="true"></i>
                 <input type="search" id="buscar-pos" data-context-search
-                    placeholder="Buscar por código, nombre, marca o descripción...">
+                    placeholder="Buscar producto, código o marca...">
             </div>
 
             <button type="button" class="pos-filter-button" id="pos-toggle-filtros"
-                aria-expanded="false" aria-controls="pos-panel-filtros">
+                aria-haspopup="dialog" aria-controls="pos-modal-filtros">
                 <i class="bi bi-sliders" aria-hidden="true"></i>
-                <span>Filtros</span>
-            </button>
-        </div>
-
-        <div class="pos-filter-panel" id="pos-panel-filtros" hidden>
-            <div class="pos-filter-field">
-                <label for="filtro-marca">Marca</label>
-                <select id="filtro-marca" class="form-select form-select-sm">
-                    <option value="">Todas las marcas</option>
-                    @foreach($marcas as $marca)
-                        <option value="{{ $marca->id }}">{{ $marca->nombre }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <button type="button" class="btn btn-sm btn-outline-secondary" id="pos-limpiar-filtros">
-                Limpiar filtros
+                <span>Filtros</span><span id="pos-filtros-contador" class="pos-filter-count" hidden></span>
             </button>
         </div>
 
@@ -53,7 +38,6 @@
                 <i class="bi bi-chevron-right" aria-hidden="true"></i>
             </button>
 
-            <input type="hidden" id="filtro-categoria" value="">
         </div>
 
         <div class="visually-hidden" id="pos-resultados" role="status" aria-live="polite"></div>
@@ -155,6 +139,44 @@
             </div>
         </div>
     </section>
+</div>
+
+<!-- Filtros: ventana independiente, no desplaza el catálogo -->
+<div class="modal fade pos-filters-modal" id="pos-modal-filtros" tabindex="-1" aria-labelledby="pos-filtros-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="pos-filtros-titulo">Filtros</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar filtros"></button>
+            </div>
+            <div class="modal-body">
+                <div class="pos-filter-tabs" role="group" aria-label="Tipo de filtro">
+                    @foreach(['familia' => 'Familia', 'categoria' => 'Categoría', 'marca' => 'Marca'] as $tipo => $nombre)
+                        <button type="button" data-pos-filter-tab="{{ $tipo }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">{{ $nombre }}</button>
+                    @endforeach
+                </div>
+                <label class="pos-filter-search">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input type="search" id="pos-buscar-filtro" placeholder="Buscar familia..." aria-label="Buscar opciones de filtro">
+                </label>
+                <div class="pos-filter-options" id="pos-opciones-filtro">
+                    @foreach(['familia' => $familias, 'categoria' => $categorias->sortBy('nombre'), 'marca' => $marcas->sortBy('nombre')] as $tipo => $registros)
+                        @foreach($registros as $registro)
+                            <label class="pos-filter-option" data-pos-filter-group="{{ $tipo }}" @if($tipo !== 'familia') hidden @endif>
+                                <input type="checkbox" value="{{ $registro->id }}" data-pos-filter="{{ $tipo }}">
+                                <span>{{ $registro->nombre }}</span>
+                            </label>
+                        @endforeach
+                    @endforeach
+                    <p id="pos-filtro-sin-opciones" class="pos-filter-empty" hidden>No hay opciones que coincidan.</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="pos-filter-clear" id="pos-limpiar-filtros"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Limpiar filtros</button>
+                <span id="pos-filtros-resumen" class="pos-filter-summary" role="status" aria-live="polite">0 seleccionados</span>
+            </div>
+        </div>
+    </div>
 </div>
 
 <!-- Detalle del producto: escritorio, tablet y teléfono -->
