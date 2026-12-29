@@ -168,3 +168,6 @@ Configuración habilitada: familias, categorías, marcas, unidades y ubicaciones
 
 ## Corrección 2.10d — Ruta de historial
 Validación local del usuario: migraciones 210010 y 210011 aplicadas en MariaDB; suite PHP 59 aprobadas, 1 fallida (380 aserciones), HTTP 404 en consulta de historial. Inspección de 1c7a350 confirma que el controlador existía pero faltaba registrar GET /api/productos/{id}/historial-precios. Se añade ruta nombrada y prueba de registro, manteniendo restricción de acceso del controlador y prueba funcional original. No requiere migraciones ni altera datos. Pendiente repetir pruebas PHP y JS y validación visual.
+
+## Corrección 2.10e — Vista del panel de detalle
+Usuario ejecutó IntegracionCatalogoTest tras registrar ruta: 18 aprobadas, 1 fallida, 157 aserciones. Consulta de historial de compra/venta ya supera sus aserciones; falla presencia del panel en HTML de inventario. Se verifica en 17f759e que el JS/CSS y endpoint existen, pero no la estructura Blade. Se crea parcial de detalle e incluye junto a los modales existentes, sin alterar el formulario ni datos. Se comprueban estáticamente los identificadores requeridos por JS y se amplía la prueba funcional original para verificar todos esos IDs (no se elimina ninguna comprobación). Pendiente ejecutar suite PHP/JS y abrir detalle en navegador local.

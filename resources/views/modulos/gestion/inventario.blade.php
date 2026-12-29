@@ -90,6 +90,8 @@
     </div>
 </section>
 
+@include('modulos.gestion.partials.detalle-producto')
+
 <!-- ================= MODAL DE PRODUCTOS ================= -->
 
 <div class="modal fade inv-product-modal" id="modalProducto" tabindex="-1" aria-labelledby="modalProductoLabel" aria-hidden="true">

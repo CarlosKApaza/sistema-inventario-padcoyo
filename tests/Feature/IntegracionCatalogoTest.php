@@ -287,7 +287,32 @@ class IntegracionCatalogoTest extends TestCase
         $this->getJson('/api/productos/'.$p->id.'/historial-precios?tipo=venta')->assertOk()
             ->assertJsonPath('total',2)->assertJsonPath('data.0.precio_anterior','80.00')->assertJsonPath('data.0.precio_nuevo','90.00');
         $this->getJson('/api/productos/'.$p->id.'/historial-precios?tipo=compra')->assertOk()->assertJsonPath('total',0);
-        $this->get('/modulo/inventario')->assertOk()->assertSee('id="inv-detalle-producto"',false);
+        $vista = $this->get('/modulo/inventario')->assertOk();
+        foreach ([
+            'inv-detalle-producto',
+            'inv-detalle-titulo',
+            'inv-historial-tipo',
+            'inv-detalle-estado',
+            'inv-detalle-contenido',
+            'inv-detalle-editar',
+            'inv-detalle-img',
+            'inv-detalle-nombre',
+            'inv-detalle-codigo',
+            'inv-detalle-stock',
+            'inv-detalle-clasificacion',
+            'inv-detalle-precios',
+            'inv-detalle-ubicaciones',
+            'inv-detalle-descripcion',
+            'inv-detalle-atributos',
+            'inv-detalle-extra',
+            'inv-historial-estado',
+            'inv-historial-filas',
+            'inv-historial-pagina',
+            'inv-historial-anterior',
+            'inv-historial-siguiente',
+        ] as $idHtml) {
+            $vista->assertSee('id="'.$idHtml.'"', false);
+        }
         $this->withServerVariables(['REMOTE_ADDR'=>'192.168.1.50'])->getJson('/api/productos/'.$p->id.'/historial-precios')->assertStatus(403);
     }
 }
