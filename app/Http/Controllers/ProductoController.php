@@ -132,7 +132,7 @@ class ProductoController extends Controller
     public function show(string $id)
     {
         // buscamos un prodcuto especifico por su id y devolvemos un json, $producto es objeto que contiene el json
-        $producto = Producto::with(['unidadNormalizada', 'existencias.deposito'])->find($id);
+        $producto = Producto::with(['unidadNormalizada', 'existencias.deposito', 'categoria.familia', 'marca'])->find($id);
 
         if($producto){
             return response()->json($producto);

@@ -90,7 +90,7 @@ function renderizarTablaInventario(productos, tbody) {
         fila.append(stock);
         const acciones = document.createElement('td');
         acciones.className = 'inv-actions';
-        for (const [icono, label, accion] of [['pencil','Editar',editarProducto],['trash','Eliminar',eliminarProducto]]) {
+        for (const [icono, label, accion] of [['eye','Ver detalle',verDetalleInventario],['pencil','Editar',editarProducto],['trash','Eliminar',eliminarProducto]]) {
             const boton = document.createElement('button');
             boton.type = 'button';
             boton.className = 'inv-icon-button';
@@ -842,4 +842,94 @@ function serializarUbicacionesProducto(formData) {
     }
     if (completo && !i) throw new Error('Añade una ubicación antes de confirmar el conteo.');
     if (i) formData.set('conteo_completo', completo ? '1' : '0');
+}
+
+
+let secuenciaDetalleInventario = 0;
+let secuenciaHistorialInventario = 0;
+
+function importeDetalleInventario(valor) {
+    const n = numeroInventario(valor);
+    return n === null ? 'Por confirmar' : 'Bs. ' + n.toFixed(2);
+}
+
+function paresDetalleInventario(nodo, pares) {
+    nodo.replaceChildren();
+    for (const [clave,valor] of pares) {
+        const fila = document.createElement('div'), dt=document.createElement('dt'), dd=document.createElement('dd');
+        dt.textContent=clave; dd.textContent=valor ?? '—'; fila.append(dt,dd); nodo.append(fila);
+    }
+}
+
+async function verDetalleInventario(id) {
+    const modal = document.getElementById('inv-detalle-producto');
+    if (!modal) return;
+    const el = nombre => modal.querySelector('#inv-detalle-'+nombre);
+    const seq=++secuenciaDetalleInventario;
+    ++secuenciaHistorialInventario;
+    el('estado').textContent='Cargando producto…';el('contenido').hidden=true;el('editar').disabled=true;
+    bootstrap.Modal.getOrCreateInstance(modal).show();
+    try {
+        const res=await fetch('/api/productos/'+id,{headers:{Accept:'application/json'}});
+        if(!res.ok)throw new Error('No se pudo cargar el producto.');
+        const p=await res.json();
+        if(!modal.isConnected||seq!==secuenciaDetalleInventario)return;
+        configurarImagenPOS(el('img'),p);
+        el('nombre').textContent=p.nombre;el('codigo').textContent=p.codigo;
+        const estado=estadoStockInventario(p);
+        el('stock').className='inv-stock '+estado.clase;el('stock').textContent=estado.texto;
+        paresDetalleInventario(el('clasificacion'),[['Familia',p.categoria?.familia?.nombre??'Sin familia'],['Categoría',p.categoria?.nombre??'Sin categoría'],['Marca',p.marca?.nombre??'Sin marca'],['Unidad',p.unidad_normalizada?.nombre??p.unidad_medida]]);
+        paresDetalleInventario(el('precios'),[['Compra',importeDetalleInventario(p.precio_compra)],['Venta',importeDetalleInventario(p.precio_venta)]]);
+        const ubic=el('ubicaciones');ubic.replaceChildren();
+        if(p.existencias?.length) {
+            for(const e of p.existencias) {
+                const fila=document.createElement('div');fila.className='inv-detail-location';
+                const nombre=document.createElement('strong');nombre.textContent=e.deposito?.nombre??'Ubicación';
+                const detalle=document.createElement('span');detalle.textContent=(numeroInventario(e.cantidad)===null?'Por inventariar':String(Number(e.cantidad))+' '+p.unidad_medida)+(e.ubicacion_estante?' · '+e.ubicacion_estante:'');
+                fila.append(nombre,detalle);ubic.append(fila);
+            }
+        } else {
+            const nota=document.createElement('p');nota.className='inv-detail-muted';nota.textContent=p.ubicacion_estante?'Ubicación anterior: '+p.ubicacion_estante+' (sin conciliar).':'Sin depósito registrado.';ubic.append(nota);
+        }
+        const minimo=document.createElement('p');minimo.className='inv-detail-muted';minimo.textContent='Stock mínimo: '+(numeroInventario(p.stock_minimo)===null?'Sin umbral':p.stock_minimo+' '+p.unidad_medida);ubic.append(minimo);
+        el('descripcion').textContent=p.descripcion??'';
+        paresDetalleInventario(el('atributos'),Object.entries(p.atributos??{}));
+        el('extra').hidden=!p.descripcion&&!Object.keys(p.atributos??{}).length;
+        el('estado').textContent='';el('contenido').hidden=false;el('editar').disabled=false;
+        el('editar').onclick=()=>{
+            modal.addEventListener('hidden.bs.modal',()=>editarProducto(id),{once:true});
+            bootstrap.Modal.getOrCreateInstance(modal).hide();
+        };
+        const tipo=modal.querySelector('#inv-historial-tipo');tipo.value='';
+        tipo.onchange=()=>cargarHistorialInventario(id,1);
+        cargarHistorialInventario(id,1);
+    } catch(error) {if(modal.isConnected&&seq===secuenciaDetalleInventario)el('estado').textContent=error.message;}
+}
+
+async function cargarHistorialInventario(id,pagina) {
+    const modal=document.getElementById('inv-detalle-producto');
+    if(!modal)return;
+    const el=nombre=>modal.querySelector('#inv-historial-'+nombre), seq=++secuenciaHistorialInventario;
+    el('estado').textContent='Cargando historial…';el('filas').replaceChildren();el('pagina').textContent='';
+    el('anterior').disabled=el('siguiente').disabled=true;
+    try {
+        const query=new URLSearchParams({page:String(pagina)});
+        if(el('tipo').value)query.set('tipo',el('tipo').value);
+        const res=await fetch('/api/productos/'+id+'/historial-precios?'+query,{headers:{Accept:'application/json'}});
+        if(!res.ok)throw new Error(res.status===403?'Historial disponible solo desde la computadora local.':'No se pudo cargar el historial.');
+        const data=await res.json();
+        if(!modal.isConnected||seq!==secuenciaHistorialInventario)return;
+        el('estado').textContent=data.total?data.total+' cambios registrados':'Todavía no hay cambios de precio registrados para esta selección.';
+        for(const h of data.data) {
+            const fila=document.createElement('div');fila.className='inv-history-row';
+            const tipo=document.createElement('strong');tipo.textContent=h.tipo==='compra'?'Compra':'Venta';
+            const valores=document.createElement('span');valores.textContent=importeDetalleInventario(h.precio_anterior)+(h.unidad_anterior?' / '+h.unidad_anterior:'')+' → '+importeDetalleInventario(h.precio_nuevo)+' / '+h.unidad_nueva;
+            const meta=document.createElement('small');meta.textContent=new Date(h.fecha).toLocaleString('es-BO')+' · '+(h.usuario?.name??'Sin usuario registrado')+' · '+(h.origen??'');
+            fila.append(tipo,valores,meta);el('filas').append(fila);
+        }
+        el('pagina').textContent=data.current_page+' / '+data.last_page;
+        el('anterior').disabled=data.current_page<=1;el('siguiente').disabled=data.current_page>=data.last_page;
+        el('anterior').onclick=()=>cargarHistorialInventario(id,data.current_page-1);
+        el('siguiente').onclick=()=>cargarHistorialInventario(id,data.current_page+1);
+    }catch(error){if(modal.isConnected&&seq===secuenciaHistorialInventario)el('estado').textContent=error.message;}
 }

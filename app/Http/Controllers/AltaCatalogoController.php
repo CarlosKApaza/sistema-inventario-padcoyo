@@ -34,7 +34,7 @@ class AltaCatalogoController extends Controller
         }
         if ($tipo === 'deposito') {
             $request->merge(['codigo' => is_string($request->codigo) ? strtoupper(trim($request->codigo)) : $request->codigo]);
-            $reglas['codigo'] = ['required','string','max:40','regex:/^[A-Z0-9][A-Z0-9-]*$/D'];
+            $reglas['codigo'] = ['required','string','max:30','regex:/^[A-Z0-9][A-Z0-9-]*$/D'];
             $reglas['tipo'] = ['required', Rule::in(['tienda','deposito'])];
         }
         $datos = $request->validate($reglas);

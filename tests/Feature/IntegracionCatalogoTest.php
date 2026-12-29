@@ -268,4 +268,17 @@ class IntegracionCatalogoTest extends TestCase
         $this->get('/modulo/configuracion')->assertOk()->assertSee('id="cat-workspace"',false);
         $this->withServerVariables(['REMOTE_ADDR'=>'192.168.1.50'])->deleteJson('/api/catalogos/unidad/'.$u->id)->assertStatus(403);
     }
+
+    public function test_consulta_detalle_y_historial_real_sin_inventar_registros(): void
+    {
+        $this->postJson('/api/productos',['nombre'=>'Precio prueba','unidad_medida'=>'PZA','precio_venta'=>80])->assertOk();
+        $p=Producto::sole();
+        $this->patchJson('/api/productos/'.$p->id,['precio_venta'=>90])->assertOk();
+        $this->getJson('/api/productos/'.$p->id)->assertOk()->assertJsonPath('nombre','Precio prueba');
+        $this->getJson('/api/productos/'.$p->id.'/historial-precios?tipo=venta')->assertOk()
+            ->assertJsonPath('total',2)->assertJsonPath('data.0.precio_anterior','80.00')->assertJsonPath('data.0.precio_nuevo','90.00');
+        $this->getJson('/api/productos/'.$p->id.'/historial-precios?tipo=compra')->assertOk()->assertJsonPath('total',0);
+        $this->get('/modulo/inventario')->assertOk()->assertSee('id="inv-detalle-producto"',false);
+        $this->withServerVariables(['REMOTE_ADDR'=>'192.168.1.50'])->getJson('/api/productos/'.$p->id.'/historial-precios')->assertStatus(403);
+    }
 }

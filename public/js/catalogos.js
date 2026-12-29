@@ -45,14 +45,14 @@ function inicializarCatalogos() {
         catch(e){if(area.isConnected&&n===secuencia)el('mensaje').textContent=e.message;}
     }
     function abrir(r=null) {
-        editando=r; form.reset();el('titulo').textContent=(r?'Editar ':'Nueva/o ')+nombres[tipo];el('form-error').textContent='';
+        editando=r; form.reset();el('titulo').textContent=(r?'Editar ':'Crear ')+nombres[tipo];el('form-error').textContent='';
         el('nombre').value=r?.nombre??'';el('nombre').maxLength=tipo==='unidad'?80:100;
         const familia=el('familia');familia.replaceChildren(new Option('Sin familia',''));
         for(const f of familias.filter(x=>x.activo||x.id===r?.familia_id))familia.add(new Option(f.nombre,f.id));
         familia.value=String(r?.familia_id??'');familia.required=tipo==='categoria'&&!r;
         el('familia-campo').hidden=tipo!=='categoria';
         el('codigo-campo').hidden=!['unidad','deposito'].includes(tipo);el('codigo').value=r?.codigo??'';el('codigo').disabled=!!r;
-        el('codigo').required=!r&&['unidad','deposito'].includes(tipo);el('codigo').maxLength=tipo==='unidad'?12:40;
+        el('codigo').required=!r&&['unidad','deposito'].includes(tipo);el('codigo').maxLength=tipo==='unidad'?12:30;
         el('decimales-campo').hidden=tipo!=='unidad';el('decimales').value=String(r?.decimales??0);el('decimales').disabled=!!r;
         el('deposito-campo').hidden=tipo!=='deposito';el('deposito-tipo').value=r?.tipo??'tienda';el('deposito-tipo').disabled=!!r;
         el('activo-campo').hidden=!r;el('activo').checked=r?.activo??true;el('activo').disabled=!!r?.protegida;
