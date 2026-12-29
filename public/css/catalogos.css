@@ -16,3 +16,22 @@
 .cat-active { display:flex; align-items:center; gap:7px; margin-top:10px; font-size:13px; }
 .cat-active input { accent-color:var(--coral); }
 #cat-form-error { color:#a33e35; }
+
+
+/* Inicio de configuración y navegación a submódulos. */
+#ajustes-inicio[hidden], #cat-workspace[hidden], #cat-workspace [hidden], #cat-modal [hidden] { display:none!important; }
+.ajustes-inicio { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr)); gap:12px; }
+.ajustes-card { display:flex; align-items:center; gap:12px; min-height:94px; min-width:0; text-align:left; border:1px solid #d8dee4; border-radius:9px; padding:14px; background:var(--blanco-calido,#FAFAF8); color:var(--grafito,#202630); }
+button.ajustes-card:hover { border-color:var(--grafito,#202630); background:#fff; }
+button.ajustes-card:focus-visible { outline:2px solid var(--coral,#E86F61); outline-offset:2px; }
+.ajustes-card-icon { display:grid; place-items:center; width:39px; height:39px; flex:none; border-radius:8px; background:#EEF1F4; font-size:18px; }
+.ajustes-card-text { display:grid; gap:3px; min-width:0; flex:1; }
+.ajustes-card-text strong { font-size:13px; font-weight:600; }
+.ajustes-card-text small { color:#68717E; font-size:11px; line-height:1.4; }
+.ajustes-card-text .ajustes-estado { font-size:10px; color:#68717E; }
+.ajustes-chevron { color:#68717E; font-size:12px; }
+.ajustes-pendiente { background:#F5F6F7; }
+.ajustes-subnav { display:flex; align-items:center; gap:9px; font-size:12px; color:var(--grafito,#202630); }
+.cat-field-note { display:block; font-size:11px; color:#68717E; margin-top:5px; }
+.cat-form-body .form-control:disabled,.cat-form-body .form-select:disabled { background:#EEF1F4; color:#68717E; opacity:1; cursor:not-allowed; }
+.cat-table .inv-icon-button:disabled { opacity:.35; cursor:not-allowed; }

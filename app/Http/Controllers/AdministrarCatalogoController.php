@@ -64,6 +64,9 @@ class AdministrarCatalogoController extends Controller
             $reglas['familia_id'] = ['nullable','integer','exists:familias,id'];
             $reglas['confirmar_reclasificacion'] = ['sometimes','boolean'];
         }
+        if ($tipo === 'deposito') {
+            $reglas['tipo'] = ['sometimes','required', Rule::in([Deposito::TIPO_TIENDA, Deposito::TIPO_DEPOSITO])];
+        }
         $datos = $request->validate($reglas);
         try {
             return DB::transaction(function () use ($modelo,$tipo,$id,$datos) {
@@ -89,7 +92,13 @@ class AdministrarCatalogoController extends Controller
                 } elseif ($tipo !== 'unidad' && $modelo::where('nombre',$datos['nombre'])->where('id','!=',$id)->exists()) {
                     abort(409,'Ya existe un registro con ese nombre.');
                 }
-                // Códigos, precisión y tipo de establecimiento son permanentes.
+                // El tipo se puede corregir solo antes de registrar existencias.
+                // Cualquier saldo, incluso cero o pendiente, constituye una referencia.
+                if ($tipo === 'deposito' && isset($datos['tipo']) && $datos['tipo'] !== $r->tipo) {
+                    abort_if($r->existencias()->exists(),409,'No puedes cambiar el tipo de una ubicación con existencias registradas.');
+                    $r->tipo = $datos['tipo'];
+                }
+                // Códigos y precisión de unidades siguen siendo permanentes.
                 $r->nombre = $datos['nombre'];
                 $r->activo = $activo;
                 $r->save();

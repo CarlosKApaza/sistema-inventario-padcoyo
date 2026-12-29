@@ -315,4 +315,35 @@ class IntegracionCatalogoTest extends TestCase
         }
         $this->withServerVariables(['REMOTE_ADDR'=>'192.168.1.50'])->getJson('/api/productos/'.$p->id.'/historial-precios')->assertStatus(403);
     }
+
+    public function test_configuracion_separa_catalogos_y_establecimientos(): void
+    {
+        $this->get('/modulo/configuracion')->assertOk()
+            ->assertSee('id="ajustes-inicio"',false)
+            ->assertSee('data-ajuste="catalogos"',false)
+            ->assertSee('data-ajuste="establecimientos"',false)
+            ->assertSee('id="cat-workspace" hidden',false)
+            ->assertSee('id="cat-volver"',false)
+            ->assertSee('Copias de seguridad')
+            ->assertDontSee('data-ajuste="respaldos"',false)
+            ->assertSee('id="cat-tipo-nota"',false);
+    }
+
+    public function test_tipo_de_ubicacion_editable_solo_sin_existencias(): void
+    {
+        $d = \App\Models\Deposito::where('codigo','DEP-LIBERTADORES')->firstOrFail();
+        $url = '/api/catalogos/deposito/'.$d->id;
+        $datos = ['nombre'=>$d->nombre,'activo'=>true,'tipo'=>'tienda'];
+        $this->patchJson($url,$datos+['codigo'=>'OTRO'])->assertOk()->assertJsonPath('registro.tipo','tienda');
+        $this->assertSame('DEP-LIBERTADORES',$d->fresh()->codigo);
+        $this->patchJson($url,array_replace($datos,['tipo'=>'otro']))->assertStatus(422);
+        $this->postJson('/api/productos',['nombre'=>'Prueba ubicación','unidad_medida'=>'PZA'])->assertOk();
+        $producto = Producto::sole();
+        $producto->existencias()->create(['deposito_id'=>$d->id,'cantidad'=>0]);
+        $this->patchJson($url,array_replace($datos,['tipo'=>'deposito']))->assertStatus(409);
+        $this->assertSame('tienda',$d->fresh()->tipo);
+        $this->patchJson($url,array_replace($datos,['nombre'=>'Nombre corregido']))->assertOk();
+        $this->assertSame('Nombre corregido',$d->fresh()->nombre);
+        $this->assertSame(1,$d->existencias()->count());
+    }
 }
