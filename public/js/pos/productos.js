@@ -195,6 +195,7 @@ function subtotalCentavosPOS(precio, cantidad) {
 }
 
 function stockProductoPOS(producto) {
+    if (producto?.unidad_medida === null) return null;
     const stock = producto?.stock_actual;
     if (stock === null || stock === undefined || stock === '') return null;
     const numero = Number(stock);
@@ -350,7 +351,7 @@ function renderizarTarjetasProductos(productos, contenedor) {
         const stock = stockProductoPOS(producto);
         const minimo = producto.stock_minimo === null || producto.stock_minimo === undefined || producto.stock_minimo === '' ? null : Number(producto.stock_minimo);
         const precio = precioProductoPOS(producto);
-        const unidad = escaparPOS(producto.unidad_medida || 'und.');
+        const unidad = escaparPOS(producto.unidad_medida || 'Por definir');
         const bajo = stock !== null && stock > 0 && minimo !== null && Number.isFinite(minimo) && stock <= minimo;
         const clase = stock === null ? 'stock-desconocido' : stock === 0 ? 'sin-stock' : bajo ? 'stock-bajo' : '';
         const textoStock = stock === null ? 'Stock por confirmar'
@@ -407,7 +408,7 @@ function actualizarCantidadModal() {
     document.getElementById('detalle-mas').disabled = !habilitado || cantidad >= disponible;
     document.getElementById('btn-detalle-agregar').disabled = !valido;
 
-    const unidad = producto?.unidad_medida || 'und.';
+    const unidad = producto?.unidad_medida || 'Por definir';
     const estado = document.getElementById('detalle-disponible');
     estado.textContent = !precioValido ? mensajePrecioPOS(producto)
         : stockProductoPOS(producto) === null ? 'Stock por confirmar'
@@ -470,7 +471,7 @@ function verDetallesProducto(id) {
     const entrada = document.getElementById('detalle-cantidad-input');
     const precio = precioProductoPOS(producto);
     const stock = stockProductoPOS(producto);
-    const unidad = producto.unidad_medida || 'und.';
+    const unidad = producto.unidad_medida || 'Por definir';
     entrada.value = precio !== null ? Math.min(1, cantidadDisponiblePOS(producto)) : 0;
 
     const imagen = document.getElementById('detalle-img');
@@ -511,7 +512,7 @@ function coincideFiltrosPOS(p, consulta, filtros) {
         ...Object.entries(p.atributos ?? {}).flat()];
     const texto = normalizarConsulta(campos.filter(Boolean).join(' '));
     return normalizarConsulta(consulta).split(/\s+/).every(palabra => texto.includes(palabra))
-        && (!filtros.familia.length || filtros.familia.includes(String(p.categoria?.familia_id ?? '')))
+        && (!filtros.familia.length || filtros.familia.includes(String(p.categoria?.familia_id ?? p.familia_pendiente_id ?? '')))
         && (!filtros.categoria.length || filtros.categoria.includes(String(p.categoria_id ?? '')))
         && (!filtros.marca.length || filtros.marca.includes(String(p.marca_id ?? '')));
 }

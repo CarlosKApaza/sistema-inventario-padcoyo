@@ -23,6 +23,7 @@ class Producto extends Model
         'ubicacion_estante',
         'imagen',
         'categoria_id',
+        'familia_pendiente_id',
         'marca_id'
     ];
 
@@ -34,8 +35,11 @@ class Producto extends Model
     {
         static::saving(function (Producto $producto) {
             if (!$producto->exists || $producto->isDirty('unidad_medida')) {
-                $producto->unidad_medida_id = UnidadMedida::resolver($producto->unidad_medida ?? 'Unidad')?->id;
+                $texto = array_key_exists('unidad_medida',$producto->getAttributes()) ? $producto->unidad_medida : 'Unidad';
+                if (!array_key_exists('unidad_medida',$producto->getAttributes())) $producto->unidad_medida = $texto;
+                $producto->unidad_medida_id = UnidadMedida::resolver($texto)?->id;
             }
+            if ($producto->categoria_id !== null && $producto->familia_pendiente_id !== null) $producto->familia_pendiente_id = null;
         });
     }
 
@@ -47,6 +51,11 @@ class Producto extends Model
     public function existencias(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(Existencia::class);
+    }
+
+    public function familiaPendiente()
+    {
+        return $this->belongsTo(Familia::class,'familia_pendiente_id');
     }
 
     public function unidadNormalizada()

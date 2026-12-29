@@ -178,7 +178,7 @@
                         <div class="col-sm-6">
                             <label for="unidad_medida" class="inv-label" >Unidad de medida</label>
                             <div class="inv-select-add"><select name="unidad_medida" id="unidad_medida" onchange="ajustarPasoStockInventario(); actualizarConfirmacionExistencias(true)" class="form-select" required>
-                                <option value="" disabled selected>Seleccionar unidad</option>
+                                <option value="" selected>Seleccionar unidad</option>
                                 @foreach($unidades as $unidad)
                                     <option value="{{ $unidad->codigo }}" data-decimales="{{ $unidad->decimales }}" @if($unidad->activo === false) data-inactivo="1" @endif>{{ $unidad->nombre }} ({{ $unidad->codigo }}){{ $unidad->activo === false ? ' (inactiva)' : '' }}</option>
                                 @endforeach

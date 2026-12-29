@@ -109,6 +109,7 @@ function renderizarTablaInventario(productos, tbody) {
 function abrirModalProducto() {
     document.getElementById('formProducto').reset();
     document.getElementById('producto_id').value = '';
+    document.getElementById('unidad_medida').required=true;
     limpiarUnidadLegadaProducto();
     prepararCatalogosActivosProducto();
     filtrarCategoriasProducto();
@@ -135,7 +136,8 @@ function guardarProducto(e) {
 
     const form = document.getElementById('formProducto');
     ajustarPasoStockInventario();
-    if (document.getElementById('familia_producto').value && !document.getElementById('categoria_id').value) {
+    const editando=Boolean(document.getElementById('producto_id').value);
+    if (!editando && document.getElementById('familia_producto').value && !document.getElementById('categoria_id').value) {
         alert('Selecciona o crea una categoría para conservar la familia elegida.');
         return;
     }
@@ -145,6 +147,7 @@ function guardarProducto(e) {
     }
     if (!form.reportValidity()) return;
     const formData = new FormData(form);
+    if(editando)formData.set('familia_pendiente_id',document.getElementById('categoria_id').value?'':document.getElementById('familia_producto').value);
     try {
         formData.set('atributos', serializarAtributosProducto());
         serializarUbicacionesProducto(formData);
@@ -217,6 +220,7 @@ function editarProducto(id) {
             const unidad = document.getElementById('unidad_medida');
             limpiarUnidadLegadaProducto();
             const textoUnidad = p.unidad_medida;
+            unidad.required=textoUnidad!==null;
             if (textoUnidad && ![...unidad.options].some(o => o.value === textoUnidad)) {
                 const opcion = new Option(textoUnidad + ' (legado)', textoUnidad);
                 opcion.dataset.legada = 'true';
@@ -228,7 +232,7 @@ function editarProducto(id) {
             ajustarPasoStockInventario();
             const categoria = document.getElementById('categoria_id');
             const opcionCategoria = [...categoria.options].find(o => o.value === String(p.categoria_id));
-            document.getElementById('familia_producto').value = opcionCategoria?.dataset.familia ?? '';
+            document.getElementById('familia_producto').value = opcionCategoria?.dataset.familia ?? String(p.familia_pendiente_id ?? '');
             filtrarCategoriasProducto(String(p.categoria_id ?? ''));
             document.getElementById('marca_id').value = p.marca_id || '';
             document.getElementById('precio_compra').value = p.precio_compra ?? '';
@@ -350,7 +354,7 @@ function coincideFiltrosInventario(p, consulta, filtros) {
     const ubicaciones = (p.existencias ?? []).map(e => String(e.deposito_id));
     if (!ubicaciones.length) ubicaciones.push('sin_registro');
     const valores = {
-        familia: [String(p.categoria?.familia_id ?? 'sin_registro')],
+        familia: [String(p.categoria?.familia_id ?? p.familia_pendiente_id ?? 'sin_registro')],
         categoria: [String(p.categoria_id ?? 'sin_registro')],
         marca: [String(p.marca_id ?? 'sin_registro')],
         ubicacion: ubicaciones,
@@ -548,7 +552,7 @@ function ajustarPasoStockInventario() {
 
 // Selección dependiente: familia solo filtra categorías; no duplica la FK del producto.
 function prepararCatalogosActivosProducto(p = {}) {
-    const permitidos = {familia_producto:p.categoria?.familia_id ?? '',categoria_id:p.categoria_id ?? '',
+    const permitidos = {familia_producto:p.categoria?.familia_id ?? p.familia_pendiente_id ?? '',categoria_id:p.categoria_id ?? '',
         marca_id:p.marca_id ?? '',unidad_medida:p.unidad_medida ?? ''};
     for (const [id,valor] of Object.entries(permitidos)) {
         const selector = document.getElementById(id);
@@ -573,7 +577,7 @@ function filtrarCategoriasProducto(seleccion = '') {
         opcion.hidden = !visible;
         opcion.disabled = !visible;
     }
-    categoria.required = Boolean(familia.value);
+    categoria.required = Boolean(familia.value) && !document.getElementById('producto_id').value;
     categoria.value = [...categoria.options].some(o => o.value === seleccion && !o.disabled) ? seleccion : '';
 }
 
@@ -878,7 +882,7 @@ async function verDetalleInventario(id) {
         el('nombre').textContent=p.nombre;el('codigo').textContent=p.codigo;
         const estado=estadoStockInventario(p);
         el('stock').className='inv-stock '+estado.clase;el('stock').textContent=estado.texto;
-        paresDetalleInventario(el('clasificacion'),[['Familia',p.categoria?.familia?.nombre??'Sin familia'],['Categoría',p.categoria?.nombre??'Sin categoría'],['Marca',p.marca?.nombre??'Sin marca'],['Unidad',p.unidad_normalizada?.nombre??p.unidad_medida]]);
+        paresDetalleInventario(el('clasificacion'),[['Familia',p.categoria?.familia?.nombre??p.familia_pendiente?.nombre??'Sin familia'],['Categoría',p.categoria?.nombre??'Sin categoría'],['Marca',p.marca?.nombre??'Sin marca'],['Unidad',p.unidad_normalizada?.nombre??p.unidad_medida??'Por definir']]);
         paresDetalleInventario(el('precios'),[['Compra',importeDetalleInventario(p.precio_compra)],['Venta',importeDetalleInventario(p.precio_venta)]]);
         const ubic=el('ubicaciones');ubic.replaceChildren();
         if(p.existencias?.length) {
@@ -923,7 +927,7 @@ async function cargarHistorialInventario(id,pagina) {
         for(const h of data.data) {
             const fila=document.createElement('div');fila.className='inv-history-row';
             const tipo=document.createElement('strong');tipo.textContent=h.tipo==='compra'?'Compra':'Venta';
-            const valores=document.createElement('span');valores.textContent=importeDetalleInventario(h.precio_anterior)+(h.unidad_anterior?' / '+h.unidad_anterior:'')+' → '+importeDetalleInventario(h.precio_nuevo)+' / '+h.unidad_nueva;
+            const valores=document.createElement('span');valores.textContent=importeDetalleInventario(h.precio_anterior)+(h.unidad_anterior?' / '+h.unidad_anterior:'')+' → '+importeDetalleInventario(h.precio_nuevo)+(h.unidad_nueva?' / '+h.unidad_nueva:' / Unidad por definir');
             const meta=document.createElement('small');meta.textContent=new Date(h.fecha).toLocaleString('es-BO')+' · '+(h.usuario?.name??'Sin usuario registrado')+' · '+(h.origen??'');
             fila.append(tipo,valores,meta);el('filas').append(fila);
         }

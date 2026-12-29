@@ -36,6 +36,9 @@ class CotizacionController extends Controller
                         throw ValidationException::withMessages(['carrito' => 'Producto no encontrado.']);
                     }
 
+                    if ($producto->unidad_medida === null) {
+                        throw ValidationException::withMessages(['carrito'=>'Unidad pendiente: '.$producto->nombre]);
+                    }
                     $decimales = $producto->unidadNormalizada?->decimales ?? 0;
                     $cantidad = CantidadComercial::milesimas($item['cantidad'], $decimales);
                     $stock = CantidadComercial::milesimas($producto->stock_actual, $decimales);

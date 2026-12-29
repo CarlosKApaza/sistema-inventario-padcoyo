@@ -291,3 +291,7 @@ summary.inv-excel-chip { display:list-item; width:fit-content; list-style-positi
 .inv-excel-toast-wrap { position:absolute; right:12px; top:58px; z-index:5; width:min(340px,calc(100% - 24px)); pointer-events:none; }
 .inv-excel-toast-wrap .toast { width:100%; pointer-events:auto; background:#FAFAF8; border:1px solid #AAB8C4; box-shadow:0 4px 14px #20263022; }
 #inv-excel-estado[hidden],#inv-excel-accion-wrap[hidden],#inv-excel-catalogos[hidden] { display:none!important; }
+
+#inv-excel-importar[hidden] { display:none!important; }
+#inv-excel-importar:not(:disabled) { background:#27856A; border-color:#27856A; color:#fff; }
+#inv-excel-importar:hover:not(:disabled) { background:#1C654F; }

@@ -49,6 +49,9 @@ function limpiarLecturaExcelInventario() {
     if(!modal)return;
     modal.excelSecuencia=(modal.excelSecuencia||0)+1;
     modal.excelDatos=null;
+    campoLecturaExcelInventario('importar').hidden=true;
+    campoLecturaExcelInventario('importar').disabled=true;
+    campoLecturaExcelInventario('importar').textContent='Confirmar importación';
     modal.excelPuedeValidar=false;
     modal.excelPagina=1;
     campoLecturaExcelInventario('resultado').hidden=true;
@@ -76,7 +79,7 @@ async function leerExcelInventario(event,validar=false) {
     const modal=modalLecturaExcelInventario();
     const archivo=campoLecturaExcelInventario('archivo').files[0];
     if(!modal||!archivo)return;
-    if(validar&&!modal.excelPuedeValidar)return;
+    if(modal.excelImportando||(validar&&!modal.excelPuedeValidar))return;
     const puedeReintentar=validar&&modal.excelPuedeValidar;
     limpiarLecturaExcelInventario();
     const secuencia=modal.excelSecuencia;
@@ -126,7 +129,11 @@ async function leerExcelInventario(event,validar=false) {
             if(!lista.children.length)lista.textContent='No se proponen nuevos catálogos.';
             campoLecturaExcelInventario('catalogos').hidden=false;
             const estado=resumenValidacionExcel(resultado);
-            estadoLecturaExcel(estado.tono,estado.titulo,estado.texto+' La importación aún no está habilitada.');
+            estadoLecturaExcel(estado.tono,estado.titulo,estado.texto+' '+(info.puede_importar?'Puedes confirmar la importación.':(info.motivo||'Revisa los datos antes de importar.')));
+            const importar=campoLecturaExcelInventario('importar');
+            importar.hidden=!info.puede_importar;
+            importar.disabled=!info.puede_importar;
+            importar.textContent='Importar '+resultado.resumen.filas+' productos';
             campoLecturaExcelInventario('accion-wrap').hidden=false;
             if(info.acciones.revisar>0)campoLecturaExcelInventario('accion').value='revisar';
             avisoLecturaExcel(estado.titulo,info.acciones.nuevo+' altas · '+info.acciones.actualizar+' actualizaciones · '+info.acciones.revisar+' por revisar');
@@ -205,4 +212,53 @@ function renderLecturaExcelInventario() {
     campoLecturaExcelInventario('pagina').textContent=(filas.length?inicio+1:0)+'–'+Math.min(inicio+25,filas.length)+' de '+filas.length+' filas · '+modal.excelPagina+'/'+paginas;
     campoLecturaExcelInventario('anterior').disabled=modal.excelPagina<=1;
     campoLecturaExcelInventario('siguiente').disabled=modal.excelPagina>=paginas;
+}
+
+async function confirmarImportacionExcelInventario() {
+    const modal=modalLecturaExcelInventario();
+    const info=modal?.excelDatos?.validacion;
+    const archivo=campoLecturaExcelInventario('archivo').files[0];
+    if(!info?.puede_importar||!info.firma||!archivo||modal.excelImportando)return;
+    const {nuevo,actualizar}=info.acciones;
+    if(!confirm('Base: '+info.base_datos+'\nCrear '+nuevo+' productos y procesar '+actualizar+' actualizaciones.\nLos campos vacíos y saldos existentes se conservarán. Se crearán los catálogos propuestos. ¿Confirmar importación?'))return;
+    modal.excelImportando=true;
+    const secuencia=modal.excelSecuencia;
+    const boton=campoLecturaExcelInventario('importar');
+    const controles=['archivo','leer','validar','importar'].map(campoLecturaExcelInventario);
+    controles.forEach(el=>el.disabled=true);
+    const impedirCerrar=e=>e.preventDefault();
+    modal.addEventListener('hide.bs.modal',impedirCerrar);
+    botonLecturaExcel(boton,'Importando…','',true);
+    estadoLecturaExcel('neutral','Importación en curso','Guardando el catálogo en '+info.base_datos+'.');
+    const datos=new FormData();datos.append('archivo',archivo);datos.append('firma',info.firma);
+    try {
+        const res=await fetch('/api/inventario/excel/importar',{method:'POST',headers:{Accept:'application/json'},body:datos});
+        const resultado=await res.json();
+        if(!res.ok)throw new Error(resultado.message||'No se pudo confirmar la importación.');
+        if(!Number.isInteger(resultado.creados)||!Number.isInteger(resultado.actualizados)||!Number.isInteger(resultado.sin_cambios))throw new Error('Respuesta inesperada. Comprueba el inventario antes de reintentar.');
+        datosProductosGlobal=null;
+        if(!modal.isConnected||secuencia!==modal.excelSecuencia)return;
+        modal.excelDatos=null;modal.excelPuedeValidar=false;
+        campoLecturaExcelInventario('resultado').hidden=true;
+        estadoLecturaExcel('success','Importación completada',resultado.creados+' productos creados · '+resultado.actualizados+' actualizados · '+resultado.sin_cambios+' sin cambios. Base: '+resultado.base_datos+'.');
+        avisoLecturaExcel('Importación completada',resultado.creados+' productos nuevos.');
+        botonLecturaExcel(boton,'Ver inventario','arrow-right');
+        boton.onclick=()=>window.location.reload();
+        boton.disabled=false;
+        modal.addEventListener('hidden.bs.modal',()=>window.location.reload(),{once:true});
+    } catch(e) {
+        if(modal.isConnected&&secuencia===modal.excelSecuencia){
+            modal.excelDatos=null;
+            modal.excelPuedeValidar=true;
+            campoLecturaExcelInventario('resultado').hidden=true;
+            estadoLecturaExcel('error','No se confirmó la importación',e.message+' Vuelve a validar para comprobar el estado actual antes de reintentar.');
+            boton.hidden=true;
+            campoLecturaExcelInventario('archivo').disabled=false;
+            campoLecturaExcelInventario('leer').disabled=false;
+            campoLecturaExcelInventario('validar').disabled=false;
+        }
+    } finally {
+        modal.removeEventListener('hide.bs.modal',impedirCerrar);
+        modal.excelImportando=false;
+    }
 }

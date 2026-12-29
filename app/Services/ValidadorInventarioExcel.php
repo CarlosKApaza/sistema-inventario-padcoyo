@@ -54,7 +54,7 @@ final class ValidadorInventarioExcel
                         if (!$g) $plan['categoria']=['id'=>null,'nombre'=>$d['categoria'],'crear'=>true];
                         elseif ($g->count()!==1 || !$g->first()->activo) $errores[]='Categoría ambigua o inactiva.';
                         else $plan['categoria']=['id'=>$g->first()->id,'nombre'=>$g->first()->nombre,'crear'=>false];
-                    } else $avisos[]='Categoría pendiente: el alta deberá preservar la familia.';
+                    } else $avisos[]='Categoría pendiente: se conservará la familia sin inventar una categoría.';
                 }
                 if ($d['marca']!==null) {
                     $g=$marcas->get($this->clave($d['marca']));
@@ -93,7 +93,7 @@ final class ValidadorInventarioExcel
                     }
                     if (!$plan['ubicaciones']) $errores[]='No se reconoció ninguna ubicación.';
                 }
-                if ($d['stock_actual']!==null) $avisos[]='Stock informado: no aplicar automáticamente sin confirmar el conteo y su distribución.';
+                if ($d['stock_actual']!==null) $errores[]='Stock informado: requiere conciliación separada. Deja stock_actual vacío para importar el catálogo sin aplicar saldos.';
                 if ($d['codigo']!==null) {
                     $g=$porCodigo->get(mb_strtoupper($d['codigo']));
                     if (!$g || $g->count()!==1) $errores[]='Código desconocido o ambiguo; no se creará otro producto con ese código.';
@@ -114,8 +114,17 @@ final class ValidadorInventarioExcel
                     }
                 }
                 if ($producto) {
-                    if ($producto->existencias_exists && $plan['unidad'] && $producto->unidad_medida_id!=$plan['unidad']['id']) $errores[]='No cambiar automáticamente la unidad de un producto con existencias.';
-                    $avisos[]='Conservar los datos existentes cuando la celda esté vacía. Las existencias requieren conciliación.';
+                    if ($plan['unidad'] && $producto->unidad_medida_id!=$plan['unidad']['id']
+                        && !($producto->unidad_medida === null && $producto->stock_actual === null && $producto->stock_minimo === null
+                        && !$producto->existencias()->whereNotNull('cantidad')->exists())) $errores[]='No cambiar automáticamente una unidad vigente; requiere revisión comercial.';
+                    $marcaEfectiva=$d['marca']??$producto->marca?->nombre;
+                    foreach ($porNombre->get($this->clave($d['nombre']),collect()) as $otroProducto) {
+                        if ($otroProducto->id===$producto->id) continue;
+                        if ($marcaEfectiva===null || !$otroProducto->marca || $this->clave($marcaEfectiva)===$this->clave($otroProducto->marca->nombre)) {
+                            $errores[]='La actualización coincide con otro producto existente. Revisa su identidad.';break;
+                        }
+                    }
+                    $avisos[]='Conservar los datos existentes cuando la celda esté vacía. Las ubicaciones de productos existentes no se modificarán; requieren conciliación.';
                 }
             }
             $fila['errores']=array_values(array_unique($errores));

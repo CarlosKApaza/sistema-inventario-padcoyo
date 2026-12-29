@@ -7,7 +7,7 @@ function inicializarCatalogos() {
     if (!inicio) return;
     let tipo = 'familia', registros = [], familias = [], editando = null, secuencia = 0;
     const nombres = {familia:'familia',categoria:'categoría',marca:'marca',unidad:'unidad',deposito:'ubicación'};
-    const referencia = {familia:'categorías',categoria:'productos',marca:'productos',unidad:'productos',deposito:'existencias'};
+    const referencia = {familia:'referencias',categoria:'productos',marca:'productos',unidad:'productos',deposito:'existencias'};
     async function api(ruta, metodo='GET', datos) {
         const res = await fetch('/api/catalogos/'+ruta,{method:metodo,headers:{Accept:'application/json','Content-Type':'application/json'},
             ...(datos ? {body:JSON.stringify(datos)} : {})});
@@ -30,7 +30,7 @@ function inicializarCatalogos() {
             const info=tipo==='categoria' ? familias.find(f=>f.id===r.familia_id)?.nombre || 'Sin familia'
                 : tipo==='unidad' ? r.codigo+' · '+r.decimales+' decimales'
                 : tipo==='deposito' ? r.codigo+' · '+(r.tipo==='tienda'?'Tienda':'Depósito') : '—';
-            const ref = r.referencias===1 ? {familia:'categoría',categoria:'producto',marca:'producto',unidad:'producto',deposito:'existencia'}[tipo] : referencia[tipo];
+            const ref = r.referencias===1 ? {familia:'referencia',categoria:'producto',marca:'producto',unidad:'producto',deposito:'existencia'}[tipo] : referencia[tipo];
             for(const valor of [r.nombre,...(mostrarInfo?[info]:[]),r.referencias+' '+ref,r.activo?'Activo':'Inactivo']) {
                 const td=document.createElement('td');td.textContent=valor;tr.append(td);
             }

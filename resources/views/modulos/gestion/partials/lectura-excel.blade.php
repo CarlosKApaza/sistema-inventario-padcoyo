@@ -52,7 +52,7 @@
                     <div id="inv-excel-toast-texto" class="toast-body"></div>
                 </div>
             </div>
-            <div class="modal-footer"><button type="button" class="inv-button" data-bs-dismiss="modal">Cerrar</button><button type="button" id="inv-excel-validar" class="inv-button inv-primary" disabled onclick="leerExcelInventario(event,true)">Validar con inventario</button></div>
+            <div class="modal-footer"><button type="button" class="inv-button" data-bs-dismiss="modal">Cerrar</button><button type="button" id="inv-excel-validar" class="inv-button inv-primary" disabled onclick="leerExcelInventario(event,true)">Validar con inventario</button><button type="button" id="inv-excel-importar" class="inv-button inv-primary" hidden disabled onclick="confirmarImportacionExcelInventario()">Confirmar importación</button></div>
         </div>
     </div>
 </div>

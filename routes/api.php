@@ -31,6 +31,10 @@ Route::post('/inventario/excel/validar', [\App\Http\Controllers\LecturaInventari
     ->middleware('throttle:10,1')
     ->name('inventario.excel.validar');
 
+Route::post('/inventario/excel/importar', [\App\Http\Controllers\LecturaInventarioExcelController::class,'importar'])
+    ->middleware('throttle:5,1')
+    ->name('inventario.excel.importar');
+
 Route::apiResource('productos', ProductoController::class);
 
 Route::post('/catalogos/{tipo}', [\App\Http\Controllers\AltaCatalogoController::class, 'store'])

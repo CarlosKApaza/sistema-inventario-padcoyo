@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Producto;
 use App\Models\Categoria;
 use App\Models\Marca;
+use App\Models\Familia;
 use App\Models\UnidadMedida;
 use App\Support\CantidadComercial;
 use App\Support\AtributosProducto;
@@ -28,7 +29,7 @@ class ProductoController extends Controller
         // traemos todos los productos de la base de datos
         //$productos = Producto::all();
 
-        $productos = Producto::with(['categoria', 'marca', 'unidadNormalizada', 'existencias.deposito'])->get();
+        $productos = Producto::with(['categoria.familia', 'familiaPendiente', 'marca', 'unidadNormalizada', 'existencias.deposito'])->get();
         return response()->json($productos);
     }
 
@@ -132,7 +133,7 @@ class ProductoController extends Controller
     public function show(string $id)
     {
         // buscamos un prodcuto especifico por su id y devolvemos un json, $producto es objeto que contiene el json
-        $producto = Producto::with(['unidadNormalizada', 'existencias.deposito', 'categoria.familia', 'marca'])->find($id);
+        $producto = Producto::with(['unidadNormalizada', 'existencias.deposito', 'categoria.familia', 'familiaPendiente', 'marca'])->find($id);
 
         if($producto){
             return response()->json($producto);
@@ -181,7 +182,7 @@ class ProductoController extends Controller
         try {
             $datos = $request->only([
                 'codigo', 'nombre', 'unidad_medida', 'descripcion',
-                'ubicacion_estante', 'categoria_id', 'marca_id',
+                'ubicacion_estante', 'categoria_id', 'marca_id', 'familia_pendiente_id',
             ]);
             foreach (['precio_compra', 'precio_venta', 'stock_actual', 'stock_minimo'] as $campo) {
                 if (array_key_exists($campo, $request->all())) {
@@ -238,7 +239,10 @@ class ProductoController extends Controller
     {
         $reglas = [
             'nombre' => [$producto ? 'sometimes' : 'required', 'required', 'string', 'max:150'],
-            'unidad_medida' => [$producto ? 'sometimes' : 'required', 'required', 'string', 'max:255'],
+            'unidad_medida' => $producto && $producto->unidad_medida === null
+                ? ['sometimes','nullable','string','max:255']
+                : [$producto ? 'sometimes' : 'required', 'required', 'string', 'max:255'],
+            'familia_pendiente_id' => ['nullable','integer','exists:familias,id'],
             'codigo' => ['nullable', 'string', 'max:50', Rule::unique('productos', 'codigo')->ignore($producto?->id)],
             'categoria_id' => ['nullable', 'integer', 'exists:categorias,id'],
             'marca_id' => ['nullable', 'integer', 'exists:marcas,id'],
@@ -251,6 +255,8 @@ class ProductoController extends Controller
             return $validacion->errors()->first();
         }
         $datos = $request->all();
+        if (!empty($datos['familia_pendiente_id']) && (string)$datos['familia_pendiente_id'] !== (string)$producto?->familia_pendiente_id
+            && Familia::find($datos['familia_pendiente_id'])?->activo === false) return 'Selecciona una familia activa.';
         if (!empty($datos['categoria_id']) && (string) $datos['categoria_id'] !== (string) $producto?->categoria_id) {
             $cat = Categoria::find($datos['categoria_id']);
             if ($cat?->activo === false || $cat?->familia?->activo === false) return 'Selecciona una categoría y familia activas.';
@@ -273,7 +279,9 @@ class ProductoController extends Controller
                     return 'Selecciona una unidad de medida registrada.';
                 }
                 if ($producto && $producto->existencias()->exists()
-                    && (int) $producto->unidad_medida_id !== (int) $unidad->id) {
+                    && (int) $producto->unidad_medida_id !== (int) $unidad->id
+                    && !($producto->unidad_medida_id === null && $producto->stock_actual === null
+                        && $producto->stock_minimo === null && !$producto->existencias()->whereNotNull('cantidad')->exists())) {
                     return 'No se puede cambiar la unidad de un producto con existencias registradas.';
                 }
             }
@@ -310,6 +318,7 @@ class ProductoController extends Controller
                 continue;
             }
             if (str_starts_with($campo, 'stock_')) {
+                if ($texto === null) return 'Define la unidad antes de registrar cantidades.';
                 if (CantidadComercial::milesimas($valor, $decimales) === null) {
                     return 'El campo '.$campo.' debe ser no negativo y compatible con la unidad ('.$decimales.' decimales), o quedar vacío.';
                 }

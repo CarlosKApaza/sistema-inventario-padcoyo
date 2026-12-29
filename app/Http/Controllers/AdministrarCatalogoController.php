@@ -26,7 +26,7 @@ class AdministrarCatalogoController extends Controller
     private function referencias(string $tipo, $r): int
     {
         return match ($tipo) {
-            'familia' => $r->categorias()->count(),
+            'familia' => $r->categorias()->count() + Producto::where('familia_pendiente_id',$r->id)->count(),
             'categoria' => $r->productos()->count(),
             'marca' => Producto::where('marca_id',$r->id)->count(),
             'unidad' => Producto::where(function ($q) use ($r) {
@@ -73,8 +73,8 @@ class AdministrarCatalogoController extends Controller
                 $r = $modelo::lockForUpdate()->findOrFail($id);
                 $activo = (bool) $datos['activo'];
                 if ($this->protegida($tipo,$r) && !$activo) abort(409,'La unidad base está protegida por compatibilidad.');
-                if ($tipo === 'familia' && !$activo && $r->categorias()->where('activo',true)->exists()) {
-                    abort(409,'Desactiva primero las categorías activas de esta familia.');
+                if ($tipo === 'familia' && !$activo && ($r->categorias()->where('activo',true)->exists() || Producto::where('familia_pendiente_id',$r->id)->exists())) {
+                    abort(409,'Revisa primero las categorías activas y los productos pendientes de categoría de esta familia.');
                 }
                 if ($tipo === 'deposito' && !$activo && $r->existencias()->where(fn ($q)=>$q->whereNull('cantidad')->orWhere('cantidad','!=',0))->exists()) {
                     abort(409,'La ubicación tiene existencias positivas o pendientes.');
