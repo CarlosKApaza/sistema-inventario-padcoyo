@@ -31,6 +31,7 @@ class IntegracionCatalogoTest extends TestCase
         $this->artisan('migrate', ['--database' => 'catalogo_pruebas', '--force' => true])->assertExitCode(0);
         $this->seed(FamiliaSeeder::class);
         $this->seed(UnidadMedidaSeeder::class);
+        $this->seed(\Database\Seeders\DepositoSeeder::class);
     }
 
     protected function tearDown(): void
@@ -155,5 +156,51 @@ class IntegracionCatalogoTest extends TestCase
             'categoria_id'=>$categoria->id,'marca_id'=>$marca->id])->assertOk();
         $this->getJson('/api/productos')->assertOk()
             ->assertJsonPath('0.categoria.familia_id', $familia->id);
+    }
+
+    public function test_alta_con_ubicaciones_y_conteo_confirmado(): void
+    {
+        $ids = \App\Models\Deposito::orderBy('id')->pluck('id');
+        $this->get('/modulo/inventario')->assertOk()->assertSee('Depósito Barrio Libertadores')->assertSee('Ferretería Principal');
+        $this->postJson('/api/productos', ['nombre'=>'Manguera nueva','unidad_medida'=>'M','precio_venta'=>12,
+            'existencias'=>[
+                ['deposito_id'=>$ids[0],'cantidad'=>'3.375','ubicacion_estante'=>'A'],
+                ['deposito_id'=>$ids[1],'cantidad'=>'2.125'],
+            ], 'conteo_completo'=>true])->assertOk();
+        $p = Producto::sole();
+        $this->assertEquals(5.5, $p->stock_actual);
+        $this->assertSame(2, $p->existencias()->count());
+        $this->assertSame(1, $p->historialPrecios()->count());
+        $this->patchJson('/api/productos/'.$p->id, ['stock_actual'=>10])->assertStatus(422);
+        $this->patchJson('/api/productos/'.$p->id, ['nombre'=>'Editado'])->assertOk();
+        $this->getJson('/api/productos/'.$p->id)->assertOk()->assertJsonCount(2,'existencias');
+        $this->assertEquals(5.5, $p->fresh()->stock_actual);
+    }
+
+    public function test_conteo_parcial_no_habilita_stock_y_rechaza_confirmacion_incompleta(): void
+    {
+        $id = \App\Models\Deposito::firstOrFail()->id;
+        $datos = ['nombre'=>'Pendiente','unidad_medida'=>'PZA','precio_venta'=>10,
+            'existencias'=>[['deposito_id'=>$id,'cantidad'=>null]]];
+        $this->postJson('/api/productos', $datos + ['conteo_completo'=>true])->assertStatus(422);
+        $this->assertSame(0, Producto::count());
+        $this->postJson('/api/productos', $datos)->assertOk();
+        $p = Producto::sole();
+        $this->assertNull($p->stock_actual);
+        $this->assertNull($p->existencias()->sole()->cantidad);
+    }
+
+    public function test_no_mezcla_saldos_ni_admite_filas_duplicadas_o_fracciones_invalidas(): void
+    {
+        $id = \App\Models\Deposito::firstOrFail()->id;
+        $base = ['nombre'=>'Prueba','unidad_medida'=>'PZA'];
+        foreach ([
+            ['existencias'=>[['deposito_id'=>$id,'cantidad'=>1]],'stock_actual'=>10],
+            ['existencias'=>[['deposito_id'=>$id,'cantidad'=>1],['deposito_id'=>$id,'cantidad'=>2]]],
+            ['existencias'=>[['deposito_id'=>$id,'cantidad'=>'1.5']]],
+        ] as $extra) {
+            $this->postJson('/api/productos', $base + $extra)->assertStatus(422);
+        }
+        $this->assertSame(0, Producto::count());
     }
 }

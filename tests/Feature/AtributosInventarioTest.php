@@ -40,6 +40,8 @@ class AtributosInventarioTest extends TestCase
         $this->seed(UnidadMedidaSeeder::class);
         Producto::create(['codigo' => 'LEGADO', 'nombre' => 'Producto anterior', 'unidad_medida' => 'PZA']);
         (require database_path('migrations/2026_12_28_210006_add_atributos_to_productos_table.php'))->up();
+        (require database_path('migrations/2026_12_28_210007_create_depositos_table.php'))->up();
+        (require database_path('migrations/2026_12_28_210008_create_existencias_table.php'))->up();
         (require database_path('migrations/2026_12_28_210009_create_historial_precios_table.php'))->up();
     }
 

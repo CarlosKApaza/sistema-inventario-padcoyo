@@ -480,7 +480,11 @@ function verDetallesProducto(id) {
     document.getElementById('detalle-nombre').textContent = producto.nombre || 'Producto';
     document.getElementById('detalle-codigo').textContent = producto.codigo || 'Sin código';
     document.getElementById('detalle-marca').textContent = producto.marca?.nombre || 'Sin marca';
-    document.getElementById('detalle-ubicacion').textContent = producto.ubicacion_estante || 'No asignada';
+    document.getElementById('detalle-ubicacion').textContent = producto.existencias?.length
+        ? producto.existencias.map(e => (e.deposito?.nombre ?? 'Ubicación') +
+            (e.ubicacion_estante ? ' · ' + e.ubicacion_estante : '') +
+            ' — ' + (e.cantidad == null ? 'Por inventariar' : formatearNumero(Number(e.cantidad)) + ' ' + producto.unidad_medida)).join('\n')
+        : producto.ubicacion_estante || 'No asignada';
     document.getElementById('detalle-stock').textContent = stock === null ? 'Por confirmar' : formatearNumero(stock) + ' ' + unidad;
     document.getElementById('detalle-precio').textContent = precio === null ? mensajePrecioPOS(producto) : 'Bs. ' + formatearMoneda(precio);
 

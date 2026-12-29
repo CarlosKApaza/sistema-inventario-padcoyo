@@ -43,6 +43,8 @@ class DatosComercialesPendientesTest extends TestCase
             'precio_compra' => 0, 'precio_venta' => 12.50, 'stock_actual' => 0, 'stock_minimo' => 5,
         ]);
         (require database_path('migrations/2026_12_28_210005_permitir_datos_comerciales_pendientes.php'))->up();
+        (require database_path('migrations/2026_12_28_210007_create_depositos_table.php'))->up();
+        (require database_path('migrations/2026_12_28_210008_create_existencias_table.php'))->up();
         (require database_path('migrations/2026_12_28_210009_create_historial_precios_table.php'))->up();
     }
 

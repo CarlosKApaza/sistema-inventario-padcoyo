@@ -8,6 +8,7 @@ use App\Models\Marca;
 use App\Models\Cotizacion;
 use App\Models\Familia;
 use App\Models\UnidadMedida;
+use App\Models\Deposito;
 
 class ModuloController extends Controller
 {
@@ -47,7 +48,8 @@ class ModuloController extends Controller
         $familias = Familia::orderBy('nombre')->get();
         $unidades = UnidadMedida::orderBy('nombre')->get();
 
-        return view('modulos.gestion.inventario', compact('categorias', 'marcas', 'familias', 'unidades'));
+        $depositos = Deposito::activos()->orderBy('nombre')->get();
+        return view('modulos.gestion.inventario', compact('categorias', 'marcas', 'familias', 'unidades', 'depositos'));
     }
 
     // --- FINANZAS Y SISTEMA ---

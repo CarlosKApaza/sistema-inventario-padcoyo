@@ -7,6 +7,8 @@ use App\Models\UnidadMedida;
 use App\Support\CantidadComercial;
 use App\Support\AtributosProducto;
 use App\Services\RegistroPrecios;
+use App\Services\ExistenciasIniciales;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Illuminate\Http\Request;
@@ -24,7 +26,7 @@ class ProductoController extends Controller
         // traemos todos los productos de la base de datos
         //$productos = Producto::all();
 
-        $productos = Producto::with(['categoria', 'marca', 'unidadNormalizada'])->get();
+        $productos = Producto::with(['categoria', 'marca', 'unidadNormalizada', 'existencias.deposito'])->get();
         return response()->json($productos);
     }
 
@@ -54,6 +56,16 @@ class ProductoController extends Controller
             return response()->json(['status' => 'error', 'mensaje' => $e->getMessage()], 422);
         }
 
+        $conUbicaciones = array_key_exists('existencias', $request->all());
+        if ($conUbicaciones && !(app()->environment('local', 'testing')
+            && in_array($request->ip(), ['127.0.0.1', '::1'], true))) {
+            return response()->json(['status'=>'error', 'mensaje'=>'Registro inicial de existencias disponible solo en entorno local hasta implementar permisos.'], 403);
+        }
+        if (($conUbicaciones && ($request->filled('stock_actual') || $request->filled('ubicacion_estante')))
+            || (!$conUbicaciones && $request->boolean('conteo_completo'))) {
+            return response()->json(['status'=>'error', 'mensaje'=>'No mezcles el stock anterior con existencias por ubicación.'], 422);
+        }
+
         $rutaImagen = null;
         try {
             // 1. Verificamos si el usuario subió una imagen
@@ -64,7 +76,7 @@ class ProductoController extends Controller
             }
 
             // 2. Creamos el producto en la base de datos
-            $producto = app(RegistroPrecios::class)->crear(array_merge([
+            $datos = array_merge([
                 'codigo' => $request->codigo,
                 'nombre' => $request->nombre,
                 'unidad_medida' => $request->unidad_medida,
@@ -77,7 +89,21 @@ class ProductoController extends Controller
                 'categoria_id' => $request->categoria_id,
                 'marca_id' => $request->marca_id,
                 'imagen' => $rutaImagen
-            ], $atributos), $request->user()?->id);
+            ], $atributos);
+            $producto = DB::transaction(function () use ($request, $datos, $conUbicaciones) {
+                $iniciales = $conUbicaciones
+                    ? app(ExistenciasIniciales::class)->preparar($request->input('existencias'), $request->input('conteo_completo', false), $datos['unidad_medida'])
+                    : null;
+                if ($iniciales !== null) {
+                    $datos['stock_actual'] = $iniciales['stock'];
+                    $datos['ubicacion_estante'] = null;
+                }
+                $producto = app(RegistroPrecios::class)->crear($datos, $request->user()?->id);
+                if ($iniciales !== null) {
+                    $producto->existencias()->createMany($iniciales['filas']);
+                }
+                return $producto->load('existencias.deposito');
+            });
 
             return response()->json([
                 'status' => 'ok',
@@ -85,6 +111,9 @@ class ProductoController extends Controller
                 'producto' => $producto
             ]);
 
+        } catch (ValidationException $e) {
+            if ($rutaImagen) Storage::disk('public')->delete($rutaImagen);
+            return response()->json(['status'=>'error', 'mensaje'=>collect($e->errors())->flatten()->first()], 422);
         } catch (\Exception $e) {
             if ($rutaImagen) Storage::disk('public')->delete($rutaImagen);
             report($e);
@@ -101,7 +130,7 @@ class ProductoController extends Controller
     public function show(string $id)
     {
         // buscamos un prodcuto especifico por su id y devolvemos un json, $producto es objeto que contiene el json
-        $producto = Producto::with('unidadNormalizada')->find($id);
+        $producto = Producto::with(['unidadNormalizada', 'existencias.deposito'])->find($id);
 
         if($producto){
             return response()->json($producto);
@@ -129,6 +158,9 @@ class ProductoController extends Controller
             return response()->json(['status' => 'error', 'mensaje' => 'Producto no encontrado'], 404);
         }
 
+        if (array_key_exists('existencias', $request->all()) || array_key_exists('conteo_completo', $request->all())) {
+            return response()->json(['status'=>'error', 'mensaje'=>'La edición de saldos requiere conciliación o movimientos de inventario.'], 422);
+        }
         if ($error = $this->validarIdentidad($request, $producto)) {
             return response()->json(['status' => 'error', 'mensaje' => $error], 422);
         }
@@ -217,6 +249,10 @@ class ProductoController extends Controller
             return $validacion->errors()->first();
         }
         $datos = $request->all();
+        if ($producto && (array_key_exists('stock_actual', $datos) || array_key_exists('ubicacion_estante', $datos))
+            && $producto->existencias()->exists()) {
+            return 'Las existencias por depósito solo podrán cambiarse mediante movimientos o conciliación.';
+        }
         if ($producto && array_key_exists('codigo', $datos) && $datos['codigo'] !== $producto->codigo) {
             return 'El código del producto es permanente.';
         }

@@ -1624,3 +1624,5 @@
         transition: none !important;
     }
 }
+
+#detalle-ubicacion { white-space:pre-line; overflow-wrap:anywhere; }

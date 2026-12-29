@@ -86,3 +86,13 @@
     .inv-attributes #filas-atributos-producto .input-group > .form-control { grid-column:auto; }
     .inv-attributes #filas-atributos-producto .input-group > button { grid-column:3; grid-row:1; }
 }
+
+.inv-location-panel { border-top:1px solid var(--borde-suave); margin-top:12px; padding-top:12px; }
+.inv-location-row { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,.7fr) minmax(0,1fr) 28px; gap:7px; align-items:end; margin-bottom:7px; }
+.inv-location-row .inv-label { margin:0; }
+.inv-location-row .inv-label .form-control,.inv-location-row .inv-label .form-select { margin-top:4px; }
+.inv-location-confirm { display:flex; align-items:center; gap:7px; font-size:12px; margin-top:9px; }
+.inv-location-confirm input { accent-color:var(--coral); }
+.inv-product-modal [hidden] { display:none!important; }
+.inv-product-modal .form-select { background-color:#fff; background-image:var(--bs-form-select-bg-img); background-position:right .75rem center; background-repeat:no-repeat; background-size:16px 12px; }
+@media(max-width:575px) { .inv-location-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 28px; } .inv-location-depot { grid-column:1/-1; } }

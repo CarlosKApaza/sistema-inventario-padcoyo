@@ -38,6 +38,8 @@ class CantidadesInventarioTest extends TestCase
         $this->seed(UnidadMedidaSeeder::class);
         // Evita sesiones en BD al probar rutas web aisladas.
         config(['session.driver' => 'array']);
+        (require database_path('migrations/2026_12_28_210007_create_depositos_table.php'))->up();
+        (require database_path('migrations/2026_12_28_210008_create_existencias_table.php'))->up();
         (require database_path('migrations/2026_12_28_210009_create_historial_precios_table.php'))->up();
     }
 

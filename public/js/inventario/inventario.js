@@ -70,7 +70,7 @@ function renderizarTablaInventario(productos, tbody) {
         grupo.append(img, texto);
         producto.append(grupo);
         fila.append(producto);
-        for (const valor of [p.unidad_medida, p.categoria?.nombre, p.marca?.nombre, p.ubicacion_estante,
+        for (const valor of [p.unidad_medida, p.categoria?.nombre, p.marca?.nombre, resumenUbicacionesProducto(p),
             numeroInventario(p.precio_compra) === null ? '—' : Number(p.precio_compra).toFixed(2),
             numeroInventario(p.precio_venta) === null ? '—' : Number(p.precio_venta).toFixed(2)]) {
             const td = document.createElement('td');
@@ -108,6 +108,7 @@ function abrirModalProducto() {
     limpiarUnidadLegadaProducto();
     filtrarCategoriasProducto();
     cargarFilasAtributosProducto(null);
+    prepararUbicacionesProducto(null);
     ajustarPasoStockInventario();
 
     // Resetea la vista previa a la imagen por defecto
@@ -141,6 +142,7 @@ function guardarProducto(e) {
     const formData = new FormData(form);
     try {
         formData.set('atributos', serializarAtributosProducto());
+        serializarUbicacionesProducto(formData);
     } catch (error) {
         alert(error.message);
         return;
@@ -227,7 +229,9 @@ function editarProducto(id) {
             document.getElementById('precio_venta').value = p.precio_venta ?? '';
             document.getElementById('stock_actual').value = p.stock_actual ?? '';
             document.getElementById('stock_minimo').value = p.stock_minimo ?? '';
-            document.getElementById('ubicacion_estante').value = p.ubicacion_estante || ''; // <-- AGREGA ESTO
+            document.getElementById('ubicacion_estante').value = p.ubicacion_estante || '';
+            prepararUbicacionesProducto(p);
+            ajustarPasoStockInventario();
 
             // 3. Cambiamos el título del modal para avisar que es edición
             document.getElementById('modalProductoLabel').textContent = 'Editar producto';
@@ -338,6 +342,7 @@ function ajustarPasoStockInventario() {
     if (!unidad) return;
     const decimales = Number(unidad.selectedOptions[0]?.dataset.decimales ?? 0);
     const paso = String([0, 1, 2, 3].includes(decimales) ? 10 ** -decimales : 1);
+    document.querySelectorAll('[data-location-stock]').forEach(entrada => { entrada.step = paso; });
     for (const id of ['stock_actual', 'stock_minimo']) {
         const entrada = document.getElementById(id);
         if (entrada) { entrada.step = paso; entrada.min = '0'; }
@@ -515,4 +520,77 @@ async function guardarAltaCatalogo() {
     } finally {
         if (secuencia === secuenciaAltaCatalogo) boton.disabled = false;
     }
+}
+
+
+function resumenUbicacionesProducto(p) {
+    if (!p.existencias?.length) return p.ubicacion_estante || '—';
+    return p.existencias.map(e => e.deposito?.nombre ?? 'Ubicación').join(' · ');
+}
+
+function prepararUbicacionesProducto(p) {
+    const nuevo = !p;
+    const filas = p?.existencias ?? [];
+    const gestionado = filas.length > 0;
+    const contenedor = document.getElementById('inv-location-rows');
+    contenedor.replaceChildren();
+    for (const [id, input] of [['inv-stock-legado','stock_actual'], ['inv-estante-legado','ubicacion_estante']]) {
+        document.getElementById(id).hidden = nuevo || gestionado;
+        document.getElementById(input).disabled = nuevo || gestionado;
+    }
+    document.getElementById('inv-location-panel').hidden = !nuevo && !gestionado;
+    document.getElementById('inv-location-add').hidden = !nuevo;
+    document.getElementById('inv-location-confirm').hidden = !nuevo;
+    document.getElementById('inv-conteo-completo').checked = false;
+    document.getElementById('inv-location-note').textContent = nuevo
+        ? 'Si falta contar algún depósito, deja la confirmación desmarcada.'
+        : 'Existencias registradas. Los cambios se realizarán mediante conciliación o movimientos.';
+    if (nuevo) agregarUbicacionProducto();
+    else for (const fila of filas) agregarUbicacionProducto(fila, true);
+}
+
+function agregarUbicacionProducto(datos = {}, lectura = false) {
+    const contenedor = document.getElementById('inv-location-rows');
+    const plantilla = document.getElementById('inv-location-template');
+    if (!lectura && contenedor.children.length >= plantilla.content.querySelector('select').options.length - 1) return;
+    const fila = plantilla.content.firstElementChild.cloneNode(true);
+    const deposito = fila.querySelector('[data-location-depot]');
+    const cantidad = fila.querySelector('[data-location-stock]');
+    const estante = fila.querySelector('[data-location-shelf]');
+    if (lectura && ![...deposito.options].some(o => o.value === String(datos.deposito_id))) {
+        deposito.add(new Option(datos.deposito?.nombre ?? 'Ubicación inactiva', datos.deposito_id));
+    }
+    deposito.value = String(datos.deposito_id ?? '');
+    cantidad.value = datos.cantidad ?? '';
+    estante.value = datos.ubicacion_estante ?? '';
+    for (const campo of [deposito, cantidad, estante]) campo.disabled = lectura;
+    const quitar = fila.querySelector('[data-location-remove]');
+    quitar.hidden = lectura;
+    quitar.onclick = () => fila.remove();
+    contenedor.append(fila);
+    ajustarPasoStockInventario();
+}
+
+function serializarUbicacionesProducto(formData) {
+    if (document.getElementById('producto_id').value) return;
+    const filas = [...document.querySelectorAll('#inv-location-rows .inv-location-row')];
+    const completo = document.getElementById('inv-conteo-completo').checked;
+    const usados = new Set();
+    let i = 0;
+    for (const fila of filas) {
+        const id = fila.querySelector('[data-location-depot]').value;
+        const cantidad = fila.querySelector('[data-location-stock]').value;
+        const estante = fila.querySelector('[data-location-shelf]').value.trim();
+        if (!id && !cantidad && !estante) continue;
+        if (!id) throw new Error('Selecciona el establecimiento de cada ubicación.');
+        if (usados.has(id)) throw new Error('No repitas el mismo establecimiento.');
+        if (completo && cantidad === '') throw new Error('Completa todas las cantidades antes de confirmar.');
+        usados.add(id);
+        formData.set('existencias['+i+'][deposito_id]',id);
+        formData.set('existencias['+i+'][cantidad]',cantidad);
+        formData.set('existencias['+i+'][ubicacion_estante]',estante);
+        i++;
+    }
+    if (completo && !i) throw new Error('Añade una ubicación antes de confirmar el conteo.');
+    if (i) formData.set('conteo_completo', completo ? '1' : '0');
 }

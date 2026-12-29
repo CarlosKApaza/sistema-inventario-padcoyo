@@ -11,7 +11,7 @@
     <div class="inv-table-wrap table-responsive">
         <table class="table inv-table align-middle m-0">
             <thead><tr>
-                <th scope="col">Producto</th><th scope="col">Unidad</th><th scope="col">Categoría</th><th scope="col">Marca</th><th scope="col">Estante</th><th scope="col">Compra (Bs)</th><th scope="col">Venta (Bs)</th><th scope="col">Stock</th><th scope="col">Acciones</th>
+                <th scope="col">Producto</th><th scope="col">Unidad</th><th scope="col">Categoría</th><th scope="col">Marca</th><th scope="col">Ubicación</th><th scope="col">Compra (Bs)</th><th scope="col">Venta (Bs)</th><th scope="col">Stock</th><th scope="col">Acciones</th>
             </tr></thead>
             <tbody id="tabla-inventario-body">
                 <tr>
@@ -150,7 +150,7 @@
                             <label for="precio_venta" class="inv-label">Venta (Bs)</label>
                             <input type="number" step="0.01" class="form-control" name="precio_venta" id="precio_venta" min="0" placeholder="Por confirmar">
                         </div>
-                        <div class="col-6 col-xl-3">
+                        <div class="col-6 col-xl-3" id="inv-stock-legado">
                             <label for="stock_actual" class="inv-label">Stock actual</label>
                             <input type="number" class="form-control" name="stock_actual" id="stock_actual" min="0" placeholder="Por inventariar">
                         </div>
@@ -158,13 +158,39 @@
                             <label for="stock_minimo" class="inv-label">Stock mínimo</label>
                             <input type="number" class="form-control" name="stock_minimo" id="stock_minimo" min="0" placeholder="Sin umbral">
                         </div>
-                        <div class="col-12">
+                        <div class="col-12" id="inv-estante-legado">
                             <label for="ubicacion_estante" class="inv-label" >Estante o ubicación anterior</label>
                             <input type="text" class="form-control" id="ubicacion_estante" name="ubicacion_estante" placeholder="Ej: Pasillo 2, Estante B">
                         </div>
                     </div>
 
 
+                                <div class="inv-location-panel" id="inv-location-panel">
+                                    <h6 class="inv-section-title">Ubicaciones y existencias</h6>
+                                    <div id="inv-location-rows"></div>
+                                    <template id="inv-location-template">
+                                        <div class="inv-location-row">
+                                            <div class="inv-location-depot"><label class="inv-label">Establecimiento
+                                                <select class="form-select" data-location-depot aria-label="Establecimiento">
+                                                    <option value="">Seleccionar ubicación</option>
+                                                    @foreach($depositos as $deposito)
+                                                        <option value="{{ $deposito->id }}">{{ $deposito->nombre }}</option>
+                                                    @endforeach
+                                                </select>
+                                            </label></div>
+                                            <div><label class="inv-label">Cantidad
+                                                <input type="number" min="0" class="form-control" data-location-stock placeholder="Por inventariar" aria-label="Cantidad">
+                                            </label></div>
+                                            <div><label class="inv-label">Estante / sector
+                                                <input class="form-control" maxlength="100" data-location-shelf placeholder="Opcional" aria-label="Estante o sector">
+                                            </label></div>
+                                            <button type="button" class="inv-icon-button" data-location-remove aria-label="Quitar ubicación"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                                        </div>
+                                    </template>
+                                    <button type="button" class="inv-button" id="inv-location-add" onclick="agregarUbicacionProducto()"><i class="bi bi-plus-lg"></i> Añadir ubicación</button>
+                                    <label class="inv-location-confirm" id="inv-location-confirm"><input type="checkbox" id="inv-conteo-completo"> Confirmo que registré todas las existencias de este producto.</label>
+                                    <p class="form-text" id="inv-location-note">Si falta contar algún depósito, deja la confirmación desmarcada.</p>
+                                </div>
                             </section>
                         </div>
                     </div>
