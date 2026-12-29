@@ -210,7 +210,10 @@ class IntegracionCatalogoTest extends TestCase
         Categoria::create(['nombre'=>'Mangueras filtro','familia_id'=>$familia->id]);
         $marca = \App\Models\Marca::create(['nombre'=>'Marca inventario']);
         $this->get('/modulo/inventario')->assertOk()
-            ->assertSee('id="inv-modal-filtros"', false)
+            ->assertSee('id="inv-sidebar"', false)
+            ->assertDontSee('id="inv-modal-filtros"', false)
+            ->assertSee('id="inv-tamano-pagina"', false)
+            ->assertSee('id="inv-paginas"', false)
             ->assertSee('data-inv-filter="familia"', false)
             ->assertSee('data-inv-filter="categoria"', false)
             ->assertSee('data-inv-filter="marca"', false)

@@ -63,6 +63,7 @@ function renderizarTablaInventario(productos, tbody) {
         const nombre = document.createElement('span');
         nombre.className = 'inv-product-name';
         nombre.textContent = p.nombre;
+        nombre.title = p.nombre;
         const codigo = document.createElement('small');
         codigo.className = 'inv-code';
         codigo.textContent = p.codigo;
@@ -76,6 +77,7 @@ function renderizarTablaInventario(productos, tbody) {
             numeroInventario(p.precio_venta) === null ? '—' : Number(p.precio_venta).toFixed(2)]) {
             const td = document.createElement('td');
             td.textContent = valor ?? '—';
+            td.title = td.textContent;
             fila.append(td);
         }
         const stock = document.createElement('td');
@@ -358,32 +360,73 @@ function coincideFiltrosInventario(p, consulta, filtros) {
 
 function leerFiltrosInventario() {
     const filtros = {familia:[],categoria:[],marca:[],ubicacion:[],stock:[]};
-    document.querySelectorAll('#inv-modal-filtros [data-inv-filter]:checked').forEach(input => {
+    document.querySelectorAll('#inv-sidebar [data-inv-filter]:checked').forEach(input => {
         filtros[input.dataset.invFilter].push(input.value);
     });
     return filtros;
 }
 
-function filtrarInventarioContexto() {
+// La paginación se aplica después de buscar y filtrar el catálogo completo.
+function paginarInventario(productos, pagina, tamano) {
+    const limite = [10,25,50].includes(Number(tamano)) ? Number(tamano) : 10;
+    const paginas = Math.max(1, Math.ceil(productos.length / limite));
+    const actual = Math.min(paginas, Math.max(1, Math.floor(Number(pagina) || 1)));
+    const inicio = (actual - 1) * limite;
+    return {pagina:actual,paginas,desde:productos.length ? inicio + 1 : 0,
+        hasta:Math.min(inicio + limite, productos.length), filas:productos.slice(inicio,inicio+limite)};
+}
+
+function filtrarInventarioContexto(reiniciar = false) {
     const tbody = document.getElementById('tabla-inventario-body');
-    if (!tbody || !datosProductosGlobal) return;
+    const area = document.getElementById('inv-workspace');
+    if (!tbody || !area || !datosProductosGlobal) return;
     const consulta = document.getElementById('buscar-inventario')?.value ?? '';
     const filtros = leerFiltrosInventario();
     const filtrados = datosProductosGlobal.filter(p => coincideFiltrosInventario(p, consulta, filtros));
-    renderizarTablaInventario(filtrados, tbody);
+    const pagina = paginarInventario(filtrados, reiniciar === true ? 1 : area.dataset.pagina,
+        document.getElementById('inv-tamano-pagina').value);
+    area.dataset.pagina = String(pagina.pagina);
+    renderizarTablaInventario(pagina.filas, tbody);
     if (!filtrados.length) tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-4">No encontramos productos.</td></tr>';
-    const estado = document.getElementById('inv-resultados');
-    if (estado) estado.textContent = filtrados.length + ' de ' + datosProductosGlobal.length + ' productos';
+    document.getElementById('inv-resultados').textContent = pagina.desde + '–' + pagina.hasta + ' de ' + filtrados.length + ' productos';
+    renderizarPaginasInventario(area, pagina);
 }
 
-// Refrescar los catálogos del filtro a partir de las opciones del formulario,
-// incluyendo las creadas durante la misma visita, sin perder selecciones.
-function sincronizarOpcionesFiltroInventario(modal) {
-    const contenedor = modal.querySelector('#inv-opciones-filtro');
+function renderizarPaginasInventario(area, datos) {
+    const nav = document.getElementById('inv-paginas');
+    nav.replaceChildren();
+    function boton(texto, destino, etiqueta, deshabilitado = false, actual = false) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'inv-page-button';
+        b.textContent = texto;
+        b.setAttribute('aria-label', etiqueta);
+        b.disabled = deshabilitado;
+        if (actual) b.setAttribute('aria-current', 'page');
+        b.onclick = () => {
+            area.dataset.pagina = String(destino);
+            area.querySelector('.inv-table-wrap').scrollTop = 0;
+            filtrarInventarioContexto();
+        };
+        nav.append(b);
+    }
+    const {pagina,paginas} = datos;
+    boton('«',1,'Primera página',pagina===1);
+    boton('‹',pagina-1,'Página anterior',pagina===1);
+    const inicio = Math.max(1,Math.min(pagina-2,paginas-4));
+    for (let n=inicio;n<=Math.min(paginas,inicio+4);n++) {
+        boton(String(n),n,'Página '+n,false,n===pagina);
+    }
+    boton('›',pagina+1,'Página siguiente',pagina===paginas);
+    boton('»',paginas,'Última página',pagina===paginas);
+}
+
+// Mantener las altas rápidas disponibles sin recargar la página.
+function sincronizarOpcionesFiltroInventario(panel) {
     for (const [grupo, id] of [['familia','familia_producto'],['categoria','categoria_id'],['marca','marca_id']]) {
+        const lista = panel.querySelector('[data-inv-filter-container="'+grupo+'"] .inv-filter-list');
         const opciones = [...document.getElementById(id).options].filter(o => o.value);
-        const actuales = [...contenedor.querySelectorAll('[data-inv-filter-group="'+grupo+'"]')];
-        const porId = new Map(actuales.map(l => [l.querySelector('input').value,l]));
+        const porId = new Map([...lista.querySelectorAll('[data-inv-filter-group]')].map(l => [l.querySelector('input').value,l]));
         for (const opcion of opciones) {
             const existente = porId.get(opcion.value);
             if (existente) {
@@ -391,7 +434,7 @@ function sincronizarOpcionesFiltroInventario(modal) {
                 continue;
             }
             const label = document.createElement('label');
-            label.className = 'pos-filter-option';
+            label.className = 'inv-filter-option';
             label.dataset.invFilterGroup = grupo;
             const input = document.createElement('input');
             input.type = 'checkbox';
@@ -400,74 +443,69 @@ function sincronizarOpcionesFiltroInventario(modal) {
             const texto = document.createElement('span');
             texto.textContent = opcion.textContent;
             label.append(input,texto);
-            contenedor.insertBefore(label, porId.get('sin_registro') ?? contenedor.querySelector('#inv-filtro-sin-opciones'));
+            lista.insertBefore(label, porId.get('sin_registro') ?? null);
         }
     }
 }
 
 function inicializarFiltrosInventario() {
-    const modal = document.getElementById('inv-modal-filtros');
+    const panel = document.getElementById('inv-sidebar');
+    const area = document.getElementById('inv-workspace');
     const boton = document.getElementById('inv-toggle-filtros');
-    if (!modal || !boton || modal.dataset.controlesListos) return;
-    modal.dataset.controlesListos = 'true';
-    const buscar = modal.querySelector('#inv-buscar-filtro');
-    const tabs = [...modal.querySelectorAll('[data-inv-filter-tab]')];
-    const limpiar = modal.querySelector('#inv-limpiar-filtros');
-    const nota = modal.querySelector('#inv-filtro-nota');
-    let grupo = 'familia';
+    if (!panel || !area || !boton) return;
+    sincronizarOpcionesFiltroInventario(panel);
+    if (panel.dataset.controlesListos) return;
+    panel.dataset.controlesListos = 'true';
+    const limpiar = panel.querySelector('#inv-limpiar-filtros');
+    const grupos = [...panel.querySelectorAll('[data-inv-filter-container]')];
 
-    function actualizarOpciones() {
-        const q = normalizarConsulta(buscar.value);
-        let visibles = 0;
-        for (const opcion of modal.querySelectorAll('[data-inv-filter-group]')) {
-            opcion.hidden = opcion.dataset.invFilterGroup !== grupo || !normalizarConsulta(opcion.textContent).includes(q);
-            if (!opcion.hidden) visibles++;
-        }
-        modal.querySelector('#inv-filtro-sin-opciones').hidden = visibles > 0;
-        nota.textContent = grupo === 'ubicacion'
-            ? 'Filtra por establecimientos vinculados, incluso con cantidad pendiente o cero.'
-            : grupo === 'stock' ? 'Stock total registrado; no corresponde solo al depósito seleccionado.' : '';
-        nota.hidden = !nota.textContent;
-    }
-
-    function aplicar() {
+    function actualizarResumen() {
         const filtros = leerFiltrosInventario();
         const total = Object.values(filtros).reduce((n,v)=>n+v.length,0);
-        const contador = document.getElementById('inv-filtros-contador');
-        contador.textContent = total;
-        contador.hidden = !total;
+        panel.querySelector('#inv-filtros-resumen').textContent = total ? String(total) : '';
         boton.classList.toggle('has-filter',total > 0);
-        modal.querySelector('#inv-filtros-resumen').textContent = total + ' seleccionados';
         limpiar.disabled = !total;
-        const tabla = document.querySelector('.inv-table-wrap');
-        if (tabla) tabla.scrollTop = 0;
-        filtrarInventarioContexto();
+        for (const grupo of grupos) {
+            const elegidos = [...grupo.querySelectorAll('[data-inv-filter]:checked')];
+            grupo.querySelector('[data-inv-filter-caption]').textContent = elegidos.length === 1
+                ? elegidos[0].closest('label').querySelector('span').textContent
+                : elegidos.length ? elegidos.length + ' seleccionados' : 'Todas';
+        }
+    }
+    function aplicar() {
+        actualizarResumen();
+        area.querySelector('.inv-table-wrap').scrollTop = 0;
+        filtrarInventarioContexto(true);
+    }
+    function buscarOpciones(input) {
+        const q = normalizarConsulta(input.value);
+        input.closest('.inv-filter-list').querySelectorAll('[data-inv-filter-group]').forEach(opcion => {
+            opcion.hidden = !normalizarConsulta(opcion.textContent).includes(q);
+        });
     }
 
-    boton.addEventListener('click', () => {
-        sincronizarOpcionesFiltroInventario(modal);
-        actualizarOpciones();
-        if (!datosProductosGlobal) cargarInventario();
-        bootstrap.Modal.getOrCreateInstance(modal).show(boton);
+    function mostrarPanel(visible) {
+        area.classList.toggle('inv-sidebar-collapsed',!visible);
+        panel.hidden = !visible;
+        boton.setAttribute('aria-expanded',String(visible));
+    }
+    mostrarPanel(!matchMedia('(max-width: 767px)').matches);
+    boton.addEventListener('click', () => mostrarPanel(panel.hidden));
+    panel.addEventListener('change', e => { if (e.target.matches('[data-inv-filter]')) aplicar(); });
+    panel.addEventListener('input', e => { if(e.target.matches('[data-inv-filter-query]')) buscarOpciones(e.target); });
+    for (const grupo of grupos) grupo.addEventListener('toggle', () => {
+        if (grupo.open) {
+            for (const otro of grupos) if (otro !== grupo) otro.open = false;
+        }
     });
-    modal.addEventListener('shown.bs.modal', () => buscar.focus());
-    modal.addEventListener('hidden.bs.modal', () => { if (boton.isConnected) boton.focus(); });
-    for (const tab of tabs) tab.addEventListener('click', () => {
-        grupo = tab.dataset.invFilterTab;
-        for (const otro of tabs) otro.setAttribute('aria-pressed',String(otro === tab));
-        buscar.value = '';
-        buscar.placeholder = 'Buscar ' + tab.textContent.trim().toLowerCase() + '...';
-        actualizarOpciones();
-    });
-    buscar.addEventListener('input', actualizarOpciones);
-    modal.addEventListener('change', e => { if (e.target.matches('[data-inv-filter]')) aplicar(); });
     limpiar.addEventListener('click', () => {
-        for (const input of modal.querySelectorAll('[data-inv-filter]')) input.checked = false;
-        buscar.value = '';
-        actualizarOpciones();
+        panel.querySelectorAll('[data-inv-filter]').forEach(input=>input.checked=false);
+        panel.querySelectorAll('[data-inv-filter-query]').forEach(input=>{input.value='';buscarOpciones(input);});
+        grupos.forEach(grupo=>grupo.open=false);
         aplicar();
     });
-    actualizarOpciones();
+    document.getElementById('inv-tamano-pagina').addEventListener('change', aplicar);
+    actualizarResumen();
 }
 
 // Los campos de stock admiten fracciones solo en las unidades de medida divisibles.
