@@ -18,6 +18,7 @@
                 <div id="inv-excel-resultado" hidden>
                     <div class="inv-excel-resumen" id="inv-excel-resumen"></div>
                     <details class="small mt-2"><summary>Resumen de hojas</summary><div id="inv-excel-hojas"></div></details>
+                    <details class="small mt-2" id="inv-excel-catalogos" hidden><summary>Catálogos propuestos</summary><div id="inv-excel-catalogos-lista"></div></details>
                     <div class="d-flex flex-wrap align-items-center gap-2 my-3">
                         <label for="inv-excel-familia" class="inv-label mb-0">Hoja</label>
                         <select id="inv-excel-familia" class="form-select form-select-sm" style="width:auto;max-width:100%" onchange="filtrarLecturaExcelInventario()"></select>
@@ -39,7 +40,7 @@
                     </div>
                 </div>
             </div>
-            <div class="modal-footer"><button type="button" class="inv-button" data-bs-dismiss="modal">Cerrar</button></div>
+            <div class="modal-footer"><button type="button" class="inv-button" data-bs-dismiss="modal">Cerrar</button><button type="button" id="inv-excel-validar" class="inv-button inv-primary" disabled onclick="leerExcelInventario(event,true)">Validar con inventario</button></div>
         </div>
     </div>
 </div>

@@ -30,3 +30,6 @@ Los retoques visuales pendientes permanecen en docs/FASE_2_CATALOGO.md y no bloq
 
 ## 3.3a — Normalización de atributos Excel
 Usuario confirma lector real 11 hojas/75 productos y 3 pruebas (15 aserciones) aprobadas. Corrige claves con ñ y tildes mediante normalizador exclusivo de Excel (tamaño → tamano), conserva valores y detecta colisiones. No cambia parser estricto del CRUD. Resumen de hojas plegable, etiquetas legibles, singular/plural y ubicación múltiple hasta 1000 caracteres en lector. Una prueba adicional pendiente de ejecución. Sin escrituras en BD. Comparación con inventario en siguiente incremento.
+
+## 3.3b — Comparación con inventario
+POST /api/inventario/excel/validar relee el XLSX y compara con la base activa (nombre visible). Propone catálogos nuevos, reconoce ubicaciones múltiples, valida unidades y precisión, detecta códigos desconocidos y coincidencias por nombre/marca compatibles. Coincidencia sin código requiere revisión. Código existente propone actualización, no escritura. Importar muestra el botón Validar con inventario y catálogos propuestos. Pendientes: soporte persistente para unidad/categoría ausente conservando familia, conciliación de saldos, confirmación transaccional y exportación. No confundir propuestas con importaciones realizadas.
