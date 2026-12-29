@@ -19,6 +19,10 @@ Route::apiResource('categorias', CategoriaController::class);
 Route::apiResource('marcas', MarcaController::class);
 
 // ruta para crud prodcutos
+Route::get('/productos/{id}/historial-precios', [\App\Http\Controllers\ConsultaHistorialPrecioController::class, 'index'])
+    ->whereNumber('id')
+    ->name('productos.historial-precios');
+
 Route::apiResource('productos', ProductoController::class);
 
 Route::post('/catalogos/{tipo}', [\App\Http\Controllers\AltaCatalogoController::class, 'store'])

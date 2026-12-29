@@ -269,6 +269,15 @@ class IntegracionCatalogoTest extends TestCase
         $this->withServerVariables(['REMOTE_ADDR'=>'192.168.1.50'])->deleteJson('/api/catalogos/unidad/'.$u->id)->assertStatus(403);
     }
 
+    public function test_ruta_historial_registrada(): void
+    {
+        $ruta = app('router')->getRoutes()->getByName('productos.historial-precios');
+        $this->assertNotNull($ruta);
+        $this->assertSame('api/productos/{id}/historial-precios', $ruta->uri());
+        $this->assertContains('GET', $ruta->methods());
+        $this->assertSame(\App\Http\Controllers\ConsultaHistorialPrecioController::class.'@index', $ruta->getActionName());
+    }
+
     public function test_consulta_detalle_y_historial_real_sin_inventar_registros(): void
     {
         $this->postJson('/api/productos',['nombre'=>'Precio prueba','unidad_medida'=>'PZA','precio_venta'=>80])->assertOk();
