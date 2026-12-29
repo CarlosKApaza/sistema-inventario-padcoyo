@@ -1,6 +1,7 @@
 function cargarInventario() {
     const tbody = document.getElementById('tabla-inventario-body');
     if (!tbody) return;
+    inicializarFiltrosInventario();
 
     // MAGIA DE CACHÉ: Si ya tenemos los productos en memoria RAM, ¡los pintamos al instante!
     if (datosProductosGlobal) {
@@ -324,16 +325,149 @@ function mostrarVistaPrevia(input) {
     reader.readAsDataURL(archivo);
 }
 
-function filtrarInventarioContexto(){
-  const tbody=document.getElementById('tabla-inventario-body');
-  if(!tbody||!datosProductosGlobal)return;
-  const q=normalizarConsulta(document.getElementById('buscar-inventario')?.value);
-  const filtrados=datosProductosGlobal.filter(p=>normalizarConsulta([
-    p.nombre,p.codigo,p.marca?.nombre,p.categoria?.nombre,p.descripcion,
-    ...Object.entries(p.atributos ?? {}).flat()
-  ].join(' ')).includes(q));
-  renderizarTablaInventario(filtrados,tbody);
-  if(!filtrados.length)tbody.innerHTML='<tr><td colspan="9" class="text-center text-muted py-4">No encontramos productos.</td></tr>';
+// Los filtros consultan referencias reales, no interpretan texto legado como un depósito.
+function estadoFiltroStockInventario(p) {
+    const cantidad = numeroInventario(p.stock_actual);
+    const minimo = numeroInventario(p.stock_minimo);
+    if (cantidad === null) return 'pendiente';
+    if (cantidad === 0) return 'agotado';
+    if (minimo !== null && cantidad <= minimo) return 'bajo';
+    return 'disponible';
+}
+
+function coincideFiltrosInventario(p, consulta, filtros) {
+    const texto = normalizarConsulta([
+        p.nombre, p.codigo, p.marca?.nombre, p.categoria?.nombre, p.descripcion,
+        p.ubicacion_estante,
+        ...(p.existencias ?? []).flatMap(e => [e.deposito?.nombre, e.ubicacion_estante]),
+        ...Object.entries(p.atributos ?? {}).flat()
+    ].filter(Boolean).join(' '));
+    const ubicaciones = (p.existencias ?? []).map(e => String(e.deposito_id));
+    if (!ubicaciones.length) ubicaciones.push('sin_registro');
+    const valores = {
+        familia: [String(p.categoria?.familia_id ?? 'sin_registro')],
+        categoria: [String(p.categoria_id ?? 'sin_registro')],
+        marca: [String(p.marca_id ?? 'sin_registro')],
+        ubicacion: ubicaciones,
+        stock: [estadoFiltroStockInventario(p)]
+    };
+    return normalizarConsulta(consulta).split(/\s+/).every(palabra => texto.includes(palabra))
+        && Object.entries(valores).every(([grupo, opciones]) =>
+            !filtros[grupo]?.length || opciones.some(v => filtros[grupo].includes(v)));
+}
+
+function leerFiltrosInventario() {
+    const filtros = {familia:[],categoria:[],marca:[],ubicacion:[],stock:[]};
+    document.querySelectorAll('#inv-modal-filtros [data-inv-filter]:checked').forEach(input => {
+        filtros[input.dataset.invFilter].push(input.value);
+    });
+    return filtros;
+}
+
+function filtrarInventarioContexto() {
+    const tbody = document.getElementById('tabla-inventario-body');
+    if (!tbody || !datosProductosGlobal) return;
+    const consulta = document.getElementById('buscar-inventario')?.value ?? '';
+    const filtros = leerFiltrosInventario();
+    const filtrados = datosProductosGlobal.filter(p => coincideFiltrosInventario(p, consulta, filtros));
+    renderizarTablaInventario(filtrados, tbody);
+    if (!filtrados.length) tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-4">No encontramos productos.</td></tr>';
+    const estado = document.getElementById('inv-resultados');
+    if (estado) estado.textContent = filtrados.length + ' de ' + datosProductosGlobal.length + ' productos';
+}
+
+// Refrescar los catálogos del filtro a partir de las opciones del formulario,
+// incluyendo las creadas durante la misma visita, sin perder selecciones.
+function sincronizarOpcionesFiltroInventario(modal) {
+    const contenedor = modal.querySelector('#inv-opciones-filtro');
+    for (const [grupo, id] of [['familia','familia_producto'],['categoria','categoria_id'],['marca','marca_id']]) {
+        const opciones = [...document.getElementById(id).options].filter(o => o.value);
+        const actuales = [...contenedor.querySelectorAll('[data-inv-filter-group="'+grupo+'"]')];
+        const porId = new Map(actuales.map(l => [l.querySelector('input').value,l]));
+        for (const opcion of opciones) {
+            const existente = porId.get(opcion.value);
+            if (existente) {
+                existente.querySelector('span').textContent = opcion.textContent;
+                continue;
+            }
+            const label = document.createElement('label');
+            label.className = 'pos-filter-option';
+            label.dataset.invFilterGroup = grupo;
+            const input = document.createElement('input');
+            input.type = 'checkbox';
+            input.value = opcion.value;
+            input.dataset.invFilter = grupo;
+            const texto = document.createElement('span');
+            texto.textContent = opcion.textContent;
+            label.append(input,texto);
+            contenedor.insertBefore(label, porId.get('sin_registro') ?? contenedor.querySelector('#inv-filtro-sin-opciones'));
+        }
+    }
+}
+
+function inicializarFiltrosInventario() {
+    const modal = document.getElementById('inv-modal-filtros');
+    const boton = document.getElementById('inv-toggle-filtros');
+    if (!modal || !boton || modal.dataset.controlesListos) return;
+    modal.dataset.controlesListos = 'true';
+    const buscar = modal.querySelector('#inv-buscar-filtro');
+    const tabs = [...modal.querySelectorAll('[data-inv-filter-tab]')];
+    const limpiar = modal.querySelector('#inv-limpiar-filtros');
+    const nota = modal.querySelector('#inv-filtro-nota');
+    let grupo = 'familia';
+
+    function actualizarOpciones() {
+        const q = normalizarConsulta(buscar.value);
+        let visibles = 0;
+        for (const opcion of modal.querySelectorAll('[data-inv-filter-group]')) {
+            opcion.hidden = opcion.dataset.invFilterGroup !== grupo || !normalizarConsulta(opcion.textContent).includes(q);
+            if (!opcion.hidden) visibles++;
+        }
+        modal.querySelector('#inv-filtro-sin-opciones').hidden = visibles > 0;
+        nota.textContent = grupo === 'ubicacion'
+            ? 'Filtra por establecimientos vinculados, incluso con cantidad pendiente o cero.'
+            : grupo === 'stock' ? 'Stock total registrado; no corresponde solo al depósito seleccionado.' : '';
+        nota.hidden = !nota.textContent;
+    }
+
+    function aplicar() {
+        const filtros = leerFiltrosInventario();
+        const total = Object.values(filtros).reduce((n,v)=>n+v.length,0);
+        const contador = document.getElementById('inv-filtros-contador');
+        contador.textContent = total;
+        contador.hidden = !total;
+        boton.classList.toggle('has-filter',total > 0);
+        modal.querySelector('#inv-filtros-resumen').textContent = total + ' seleccionados';
+        limpiar.disabled = !total;
+        const tabla = document.querySelector('.inv-table-wrap');
+        if (tabla) tabla.scrollTop = 0;
+        filtrarInventarioContexto();
+    }
+
+    boton.addEventListener('click', () => {
+        sincronizarOpcionesFiltroInventario(modal);
+        actualizarOpciones();
+        if (!datosProductosGlobal) cargarInventario();
+        bootstrap.Modal.getOrCreateInstance(modal).show(boton);
+    });
+    modal.addEventListener('shown.bs.modal', () => buscar.focus());
+    modal.addEventListener('hidden.bs.modal', () => { if (boton.isConnected) boton.focus(); });
+    for (const tab of tabs) tab.addEventListener('click', () => {
+        grupo = tab.dataset.invFilterTab;
+        for (const otro of tabs) otro.setAttribute('aria-pressed',String(otro === tab));
+        buscar.value = '';
+        buscar.placeholder = 'Buscar ' + tab.textContent.trim().toLowerCase() + '...';
+        actualizarOpciones();
+    });
+    buscar.addEventListener('input', actualizarOpciones);
+    modal.addEventListener('change', e => { if (e.target.matches('[data-inv-filter]')) aplicar(); });
+    limpiar.addEventListener('click', () => {
+        for (const input of modal.querySelectorAll('[data-inv-filter]')) input.checked = false;
+        buscar.value = '';
+        actualizarOpciones();
+        aplicar();
+    });
+    actualizarOpciones();
 }
 
 // Los campos de stock admiten fracciones solo en las unidades de medida divisibles.
@@ -515,6 +649,8 @@ async function guardarAltaCatalogo() {
         }
         datosProductosGlobal = null;
         cerrarAltaCatalogo();
+        // La vinculación de una categoría puede reclasificar productos ya existentes.
+        cargarInventario();
     } catch (e) {
         if (secuencia === secuenciaAltaCatalogo) error.textContent = e.message;
     } finally {

@@ -96,3 +96,24 @@
 .inv-product-modal [hidden] { display:none!important; }
 .inv-product-modal .form-select { background-color:#fff; background-image:var(--bs-form-select-bg-img); background-position:right .75rem center; background-repeat:no-repeat; background-size:16px 12px; }
 @media(max-width:575px) { .inv-location-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 28px; } .inv-location-depot { grid-column:1/-1; } }
+
+
+/* Filtros: reutilizan la ventana del POS y amplían solo su barra de grupos. */
+.inv-toolbar-search { display:flex; align-items:center; gap:8px; flex:1 1 410px; min-width:0; }
+.inv-toolbar-search .inv-search { flex:0 1 380px; min-width:0; }
+.inv-toolbar-search .inv-search input { min-width:0; }
+.inv-filter-button { flex:none; }
+.inv-filter-button.has-filter { background:#fce7e3; border-color:var(--coral); }
+.inv-filters-modal .modal-dialog { --bs-modal-width:460px; }
+.inv-filter-tabs { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.inv-filter-tabs button { font-size:11.5px; padding-inline:2px; }
+.inv-filter-note { color:#68717e; font-size:11px; margin:7px 0 0; }
+.inv-filters-modal [hidden] { display:none!important; }
+.inv-resultados { color:#68717e; font-size:11px; margin-top:7px; }
+.inv-panel .inv-table-wrap { max-height:calc(100dvh - 200px); }
+@media(max-width:575px) {
+    .inv-toolbar-search { flex-basis:100%; }
+    .inv-toolbar-search .inv-search { flex:1; }
+    .inv-filter-tabs { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .inv-panel .inv-table-wrap { max-height:calc(100dvh - 240px); }
+}

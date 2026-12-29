@@ -1,7 +1,12 @@
 <section class="inv-panel">
     <div class="inv-toolbar">
-        <label for="buscar-inventario" class="visually-hidden">Buscar en inventario</label>
-        <div class="context-search inv-search"><i class="bi bi-search" aria-hidden="true"></i><input type="search" id="buscar-inventario" data-context-search placeholder="Buscar producto, código, marca..." oninput="filtrarInventarioContexto()"></div>
+        <div class="inv-toolbar-search">
+            <label for="buscar-inventario" class="visually-hidden">Buscar en inventario</label>
+            <div class="context-search inv-search"><i class="bi bi-search" aria-hidden="true"></i><input type="search" id="buscar-inventario" data-context-search placeholder="Buscar producto, código, marca..." oninput="filtrarInventarioContexto()"></div>
+            <button type="button" id="inv-toggle-filtros" class="inv-button inv-filter-button" aria-haspopup="dialog" aria-controls="inv-modal-filtros">
+                <i class="bi bi-sliders" aria-hidden="true"></i> Filtros <span id="inv-filtros-contador" class="pos-filter-count" hidden></span>
+            </button>
+        </div>
         <div class="inv-toolbar-actions">
             <button class="inv-button" disabled title="Importación pendiente"><i class="bi bi-upload"></i> Importar</button>
             <button class="inv-button" disabled title="Exportación pendiente"><i class="bi bi-download"></i> Exportar</button>
@@ -23,8 +28,57 @@
             </tbody>
         </table>
     </div>
+    <div class="inv-resultados" id="inv-resultados" role="status" aria-live="polite"></div>
 </section>
 
+<!-- Filtros de inventario: misma presentación que el POS, sin barra lateral. -->
+<div class="modal fade pos-filters-modal inv-filters-modal" id="inv-modal-filtros" tabindex="-1" aria-labelledby="inv-filtros-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="inv-filtros-titulo">Filtros</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar filtros"></button>
+            </div>
+            <div class="modal-body">
+                <div class="pos-filter-tabs inv-filter-tabs" role="group" aria-label="Tipo de filtro">
+                    @foreach(['familia'=>'Familia','categoria'=>'Categoría','marca'=>'Marca','ubicacion'=>'Ubicación','stock'=>'Stock'] as $tipo=>$nombre)
+                        <button type="button" data-inv-filter-tab="{{ $tipo }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">{{ $nombre }}</button>
+                    @endforeach
+                </div>
+                <label class="pos-filter-search">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input type="search" id="inv-buscar-filtro" placeholder="Buscar familia..." aria-label="Buscar opciones de filtro">
+                </label>
+                <div class="pos-filter-options" id="inv-opciones-filtro">
+                    @foreach(['familia'=>$familias,'categoria'=>$categorias->sortBy('nombre'),'marca'=>$marcas->sortBy('nombre'),'ubicacion'=>$depositosFiltro] as $tipo=>$registros)
+                        @foreach($registros as $registro)
+                            <label class="pos-filter-option" data-inv-filter-group="{{ $tipo }}" @if($tipo !== 'familia') hidden @endif>
+                                <input type="checkbox" value="{{ $registro->id }}" data-inv-filter="{{ $tipo }}">
+                                <span>{{ $registro->nombre }}</span>
+                            </label>
+                        @endforeach
+                        <label class="pos-filter-option" data-inv-filter-group="{{ $tipo }}" @if($tipo !== 'familia') hidden @endif>
+                            <input type="checkbox" value="sin_registro" data-inv-filter="{{ $tipo }}">
+                            <span>{{ ['familia'=>'Sin familia','categoria'=>'Sin categoría','marca'=>'Sin marca','ubicacion'=>'Sin depósito registrado'][ $tipo ] }}</span>
+                        </label>
+                    @endforeach
+                    @foreach(['disponible'=>'Con stock (no bajo)','bajo'=>'Stock bajo','agotado'=>'Sin stock','pendiente'=>'Por inventariar'] as $valor=>$nombre)
+                        <label class="pos-filter-option" data-inv-filter-group="stock" hidden>
+                            <input type="checkbox" value="{{ $valor }}" data-inv-filter="stock">
+                            <span>{{ $nombre }}</span>
+                        </label>
+                    @endforeach
+                    <p class="pos-filter-empty" id="inv-filtro-sin-opciones" hidden>No hay opciones que coincidan.</p>
+                </div>
+                <p class="inv-filter-note" id="inv-filtro-nota" hidden></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="pos-filter-clear" id="inv-limpiar-filtros" disabled><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Limpiar filtros</button>
+                <span class="pos-filter-summary" id="inv-filtros-resumen" role="status" aria-live="polite">0 seleccionados</span>
+            </div>
+        </div>
+    </div>
+</div>
 
 <!-- ================= MODAL DE PRODUCTOS ================= -->
 

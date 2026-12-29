@@ -49,7 +49,9 @@ class ModuloController extends Controller
         $unidades = UnidadMedida::orderBy('nombre')->get();
 
         $depositos = Deposito::activos()->orderBy('nombre')->get();
-        return view('modulos.gestion.inventario', compact('categorias', 'marcas', 'familias', 'unidades', 'depositos'));
+        // Los depósitos inactivos siguen siendo consultables en filtros históricos.
+        $depositosFiltro = Deposito::orderBy('nombre')->get();
+        return view('modulos.gestion.inventario', compact('categorias', 'marcas', 'familias', 'unidades', 'depositos', 'depositosFiltro'));
     }
 
     // --- FINANZAS Y SISTEMA ---

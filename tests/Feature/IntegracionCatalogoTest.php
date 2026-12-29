@@ -203,4 +203,21 @@ class IntegracionCatalogoTest extends TestCase
         }
         $this->assertSame(0, Producto::count());
     }
+
+    public function test_inventario_muestra_filtros_y_depositos_reales(): void
+    {
+        $familia = Familia::where('nombre','Plomería')->firstOrFail();
+        Categoria::create(['nombre'=>'Mangueras filtro','familia_id'=>$familia->id]);
+        $marca = \App\Models\Marca::create(['nombre'=>'Marca inventario']);
+        $this->get('/modulo/inventario')->assertOk()
+            ->assertSee('id="inv-modal-filtros"', false)
+            ->assertSee('data-inv-filter="familia"', false)
+            ->assertSee('data-inv-filter="categoria"', false)
+            ->assertSee('data-inv-filter="marca"', false)
+            ->assertSee('data-inv-filter="ubicacion"', false)
+            ->assertSee('data-inv-filter="stock"', false)
+            ->assertSee('Mangueras filtro')->assertSee($marca->nombre)
+            ->assertSee('Depósito Barrio Libertadores')
+            ->assertSee('Sin depósito registrado')->assertSee('Por inventariar');
+    }
 }
