@@ -14,7 +14,7 @@
                     </div>
                     <p class="form-text">Hasta 5 MB y 5000 filas con datos. Se admite la columna opcional codigo. No se modifica el archivo ni se guardan productos en esta etapa.</p>
                 </form>
-                <p id="inv-excel-estado" role="status" class="small"></p>
+                <div id="inv-excel-estado" role="status" aria-live="polite" class="inv-excel-estado" hidden></div>
                 <div id="inv-excel-resultado" hidden>
                     <div class="inv-excel-resumen" id="inv-excel-resumen"></div>
                     <details class="small mt-2"><summary>Resumen de hojas</summary><div id="inv-excel-hojas"></div></details>
@@ -26,6 +26,12 @@
                         <select id="inv-excel-filtro" class="form-select form-select-sm" style="width:auto" onchange="filtrarLecturaExcelInventario()">
                             <option value="todas">Todas</option><option value="errores">Con errores</option><option value="pendientes">Con pendientes</option><option value="sin">Sin observaciones</option>
                         </select>
+                        <div id="inv-excel-accion-wrap" class="d-flex align-items-center gap-2" hidden>
+                            <label for="inv-excel-accion" class="inv-label mb-0">Acción</label>
+                            <select id="inv-excel-accion" class="form-select form-select-sm" style="width:auto" onchange="filtrarLecturaExcelInventario()">
+                                <option value="">Todas</option><option value="nuevo">Altas propuestas</option><option value="actualizar">Actualizaciones</option><option value="revisar">Por revisar</option>
+                            </select>
+                        </div>
                     </div>
                     <div class="table-responsive inv-excel-tabla">
                         <table class="table inv-table align-middle mb-0">
@@ -38,6 +44,12 @@
                         <button type="button" class="inv-button" id="inv-excel-anterior" onclick="paginarLecturaExcelInventario(-1)">Anterior</button>
                         <button type="button" class="inv-button" id="inv-excel-siguiente" onclick="paginarLecturaExcelInventario(1)">Siguiente</button>
                     </div>
+                </div>
+            </div>
+            <div class="inv-excel-toast-wrap">
+                <div id="inv-excel-toast" class="toast" role="status" aria-live="polite" aria-atomic="true">
+                    <div class="toast-header"><i class="bi bi-check2-circle me-2" aria-hidden="true"></i><strong id="inv-excel-toast-titulo" class="me-auto"></strong><button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Cerrar aviso"></button></div>
+                    <div id="inv-excel-toast-texto" class="toast-body"></div>
                 </div>
             </div>
             <div class="modal-footer"><button type="button" class="inv-button" data-bs-dismiss="modal">Cerrar</button><button type="button" id="inv-excel-validar" class="inv-button inv-primary" disabled onclick="leerExcelInventario(event,true)">Validar con inventario</button></div>

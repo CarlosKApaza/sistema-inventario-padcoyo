@@ -257,3 +257,37 @@
 .inv-excel-tabla details {max-width:260px;}
 .inv-excel-tabla summary {cursor:pointer;}
 #inv-excel-resultado[hidden] {display:none!important;}
+
+/* Contraste y estados de revisión, limitados al inventario y su lector. */
+.inv-workspace .inv-sidebar { background:#E8EDF1; border-color:#CBD4DC; }
+.inv-workspace .inv-filter-button { background:#DCE4EA; border-color:#C2CED8; color:#202630; }
+.inv-workspace .inv-filter-button:hover:not(:disabled) { background:#CCD7E0; }
+.inv-workspace .inv-filter-button.has-filter { background:#FCE7E3; border-color:var(--coral); }
+.inv-workspace .inv-table thead th,.inv-excel-tabla .inv-table thead th { background:#303A47; color:#FAFAF8; border-color:#485464; }
+.inv-workspace .inv-table tbody tr:nth-child(even)>td,.inv-excel-tabla .inv-table tbody tr:nth-child(even)>td { background:#EEF1F4; }
+.inv-workspace .inv-table tbody tr:nth-child(odd)>td,.inv-excel-tabla .inv-table tbody tr:nth-child(odd)>td { background:#FAFAF8; }
+.inv-workspace .inv-table tbody tr:hover>td,.inv-excel-tabla .inv-table tbody tr:hover>td { background:#DFE6EC; }
+.inv-workspace .inv-table td,.inv-excel-tabla .inv-table td { border-color:#D6DEE5; }
+.inv-excel-estado { border:1px solid #C9D4DE; background:#EEF1F4; border-radius:8px; padding:9px 12px; margin:8px 0 12px; font-size:12px; line-height:1.5; }
+.inv-excel-estado strong { display:block; font-size:13px; margin-bottom:2px; }
+.inv-excel-estado.inv-excel-success { background:#E4F2EB; border-color:#A5CCBA; color:#17563F; }
+.inv-excel-estado.inv-excel-warning { background:#FFF3DE; border-color:#E7C48C; color:#765019; }
+.inv-excel-estado.inv-excel-error { background:#FCE7E3; border-color:#E6A59B; color:#91382F; }
+.inv-excel-resumen>.inv-excel-metrica-ok { background:#E4F2EB; border-color:#A5CCBA; }
+.inv-excel-resumen>.inv-excel-metrica-warn { background:#FFF3DE; border-color:#E7C48C; }
+.inv-excel-resumen>.inv-excel-metrica-error { background:#FCE7E3; border-color:#E6A59B; }
+.inv-excel-resumen>.inv-excel-metrica-ok strong { color:#17563F; }
+.inv-excel-resumen>.inv-excel-metrica-warn strong { color:#765019; }
+.inv-excel-resumen>.inv-excel-metrica-error strong { color:#91382F; }
+.inv-excel-tabla .inv-excel-fila-error>td:first-child { box-shadow:inset 3px 0 #C54C40; }
+.inv-excel-tabla .inv-excel-fila-error>td { background:#FFF0ED!important; }
+.inv-excel-chip { display:inline-block; padding:3px 7px; border-radius:5px; font-size:10px; font-weight:500; margin:2px 0; white-space:normal; max-width:100%; }
+summary.inv-excel-chip { display:list-item; width:fit-content; list-style-position:inside; }
+.inv-excel-chip-error,.inv-excel-accion-revisar { background:#FADBD5; color:#91382F; }
+.inv-excel-chip-warn { background:#FCEAC7; color:#765019; }
+.inv-excel-chip-ok,.inv-excel-accion-nuevo { background:#DCEFE5; color:#17563F; }
+.inv-excel-accion-actualizar { background:#DCE7F1; color:#284D70; }
+.inv-excel-precio { font-weight:600; font-variant-numeric:tabular-nums; }
+.inv-excel-toast-wrap { position:absolute; right:12px; top:58px; z-index:5; width:min(340px,calc(100% - 24px)); pointer-events:none; }
+.inv-excel-toast-wrap .toast { width:100%; pointer-events:auto; background:#FAFAF8; border:1px solid #AAB8C4; box-shadow:0 4px 14px #20263022; }
+#inv-excel-estado[hidden],#inv-excel-accion-wrap[hidden],#inv-excel-catalogos[hidden] { display:none!important; }

@@ -33,3 +33,6 @@ Usuario confirma lector real 11 hojas/75 productos y 3 pruebas (15 aserciones) a
 
 ## 3.3b — Comparación con inventario
 POST /api/inventario/excel/validar relee el XLSX y compara con la base activa (nombre visible). Propone catálogos nuevos, reconoce ubicaciones múltiples, valida unidades y precisión, detecta códigos desconocidos y coincidencias por nombre/marca compatibles. Coincidencia sin código requiere revisión. Código existente propone actualización, no escritura. Importar muestra el botón Validar con inventario y catálogos propuestos. Pendientes: soporte persistente para unidad/categoría ausente conservando familia, conciliación de saldos, confirmación transaccional y exportación. No confundir propuestas con importaciones realizadas.
+
+## 3.4a — Retroalimentación visual de validación
+Capturas del usuario confirman lectura de 75 filas sin errores y validación contra padcoyo_2027: 74 altas propuestas, 0 actualizaciones, 1 por revisar, 0 hojas con errores. Se mejora confirmación persistente, aviso temporal, estado de carga, botón Revalidar, filtros combinados por hoja/revisión/acción y apertura de filas a revisar. Contraste de tablas y panel de filtros según paleta existente. Sin cambios de reglas ni escrituras. Falta confirmar pruebas PHP completas y JS nuevas, resolver fila observada y habilitar persistencia segura.
