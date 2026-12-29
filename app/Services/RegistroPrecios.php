@@ -14,10 +14,23 @@ final class RegistroPrecios
     {
         return DB::transaction(function () use ($datos, $usuarioId, $origen) {
             $this->validarPrecios($datos);
-            if (!isset($datos['codigo']) || trim((string) $datos['codigo']) === '') {
+            $automatico = !isset($datos['codigo']) || trim((string) $datos['codigo']) === '';
+            if ($automatico) {
+                // El código provisional nunca se publica fuera de la transacción.
                 $datos['codigo'] = 'PROD-'.strtoupper((string) Str::ulid());
             }
-            $producto = Producto::create($datos)->refresh();
+            $producto = Producto::create($datos);
+            if ($automatico) {
+                $base = 'P-'.str_pad((string) $producto->id, 6, '0', STR_PAD_LEFT);
+                $codigo = $base;
+                $sufijo = 0;
+                while (Producto::where('codigo', $codigo)->exists()) {
+                    $codigo = $base.'-'.(++$sufijo);
+                }
+                $producto->codigo = $codigo;
+                $producto->save();
+            }
+            $producto->refresh();
             $this->registrar($producto, [], $usuarioId, $origen);
             return $producto;
         });

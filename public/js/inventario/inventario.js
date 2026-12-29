@@ -17,7 +17,7 @@ function cargarInventario() {
         })
         .catch(error => {
             console.error("Error:", error);
-            tbody.innerHTML = `<tr><td colspan="11" class="text-center text-danger py-4">Error al cargar el inventario.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="9" class="text-center text-danger py-4">Error al cargar el inventario.</td></tr>`;
         });
 }
 
@@ -45,38 +45,62 @@ function estadoStockInventario(producto) {
 
 // Función auxiliar para pintar las filas (la separamos para que sea limpio)
 function renderizarTablaInventario(productos, tbody) {
-    tbody.innerHTML = ''; // Limpiamos el mensaje de "Cargando..."
-
-    // Busca el ciclo productos.forEach dentro de renderizarTablaInventario y déjalo así:
-    productos.forEach(p => {
-        let imgHtml = p.imagen
-            ? `<img src="/storage/${p.imagen}" width="40" height="40" class="rounded object-fit-cover">`
-            : `<div class="bg-light border rounded d-flex align-items-center justify-content-center text-muted" style="width:40px; height:40px;"><i class="bi bi-image"></i></div>`;
-
-        const estadoStock = estadoStockInventario(p);
-
-        tbody.innerHTML += `
-        <tr>
-            <td class="ps-3">${imgHtml}</td>
-            <td><span class="badge bg-light text-dark border px-2 py-1">${p.codigo}</span></td>
-            <td class="fw-bold text-dark" style="font-size: 0.9rem;">${p.nombre}</td>
-            <td><span class="badge bg-secondary opacity-75">${p.unidad_medida || 'PZA'}</span></td>
-            <td class="text-muted small">${p.categoria ? p.categoria.nombre : 'S/C'}</td>
-            <td class="text-muted small">${p.marca ? p.marca.nombre : 'S/M'}</td>
-            <td class="text-muted small fw-semibold">${p.ubicacion_estante || '<span class="text-danger opacity-50">Sin asignar</span>'}</td>
-            <td class="fw-semibold">${precioInventario(p.precio_compra)}</td>
-            <td class="fw-bold" style="color: #7C6FE0;">${precioInventario(p.precio_venta)}</td>
-            <td><span class="badge ${estadoStock.clase}">${estadoStock.texto}</span></td>
-            
-            <td class="text-end pe-3">
-                <button class="btn btn-sm btn-outline-primary py-0 px-2 me-1" onclick="editarProducto(${p.id})"><i class="bi bi-pencil"></i></button>
-                <button class="btn btn-sm btn-outline-danger py-0 px-2" onclick="eliminarProducto(${p.id})"><i class="bi bi-trash"></i></button>
-            </td>
-        </tr>
-    `;
-    });
+    tbody.replaceChildren();
+    const fragmento = document.createDocumentFragment();
+    for (const p of productos) {
+        const fila = document.createElement('tr');
+        const producto = document.createElement('td');
+        const grupo = document.createElement('div');
+        grupo.className = 'inv-product';
+        const img = document.createElement('img');
+        img.className = 'inv-thumb';
+        img.alt = '';
+        img.loading = 'lazy';
+        configurarImagenPOS(img, p);
+        const texto = document.createElement('div');
+        texto.className = 'inv-product-text';
+        const nombre = document.createElement('span');
+        nombre.className = 'inv-product-name';
+        nombre.textContent = p.nombre;
+        const codigo = document.createElement('small');
+        codigo.className = 'inv-code';
+        codigo.textContent = p.codigo;
+        codigo.title = p.codigo;
+        texto.append(nombre, codigo);
+        grupo.append(img, texto);
+        producto.append(grupo);
+        fila.append(producto);
+        for (const valor of [p.unidad_medida, p.categoria?.nombre, p.marca?.nombre, p.ubicacion_estante,
+            numeroInventario(p.precio_compra) === null ? '—' : Number(p.precio_compra).toFixed(2),
+            numeroInventario(p.precio_venta) === null ? '—' : Number(p.precio_venta).toFixed(2)]) {
+            const td = document.createElement('td');
+            td.textContent = valor ?? '—';
+            fila.append(td);
+        }
+        const stock = document.createElement('td');
+        const estado = estadoStockInventario(p);
+        const etiqueta = document.createElement('span');
+        etiqueta.className = 'inv-stock ' + estado.clase;
+        etiqueta.textContent = estado.texto;
+        stock.append(etiqueta);
+        fila.append(stock);
+        const acciones = document.createElement('td');
+        acciones.className = 'inv-actions';
+        for (const [icono, label, accion] of [['pencil','Editar',editarProducto],['trash','Eliminar',eliminarProducto]]) {
+            const boton = document.createElement('button');
+            boton.type = 'button';
+            boton.className = 'inv-icon-button';
+            boton.title = label;
+            boton.setAttribute('aria-label', label + ' ' + p.nombre);
+            boton.innerHTML = '<i class="bi bi-' + icono + '" aria-hidden="true"></i>';
+            boton.onclick = () => accion(p.id);
+            acciones.append(boton);
+        }
+        fila.append(acciones);
+        fragmento.append(fila);
+    }
+    tbody.append(fragmento);
 }
-
 
 function abrirModalProducto() {
     document.getElementById('formProducto').reset();
@@ -87,9 +111,10 @@ function abrirModalProducto() {
     ajustarPasoStockInventario();
 
     // Resetea la vista previa a la imagen por defecto
-    document.getElementById('vista-previa-img').src = '/img/sin-foto.png';
+    configurarImagenPOS(document.getElementById('vista-previa-img'), {});
+    cerrarAltaCatalogo();
 
-    document.getElementById('modalProductoLabel').innerHTML = '<i class="bi bi-box-seam me-2"></i> Añadir Nuevo Producto';
+    document.getElementById('modalProductoLabel').textContent = 'Nuevo producto';
 
     // Cambiado por la instancia en vivo
     const modalInstance = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalProducto'));
@@ -103,6 +128,14 @@ function guardarProducto(e) {
 
     const form = document.getElementById('formProducto');
     ajustarPasoStockInventario();
+    if (document.getElementById('familia_producto').value && !document.getElementById('categoria_id').value) {
+        alert('Selecciona o crea una categoría para conservar la familia elegida.');
+        return;
+    }
+    if (!document.getElementById('alta-catalogo').hidden) {
+        alert('Termina o cierra la creación rápida de catálogo antes de guardar.');
+        return;
+    }
     if (!form.reportValidity()) return;
     const formData = new FormData(form);
     try {
@@ -166,7 +199,8 @@ function editarProducto(id) {
             // 2. Rellenamos los campos del modal automáticamente
             document.getElementById('producto_id').value = p.id;
             // Pon esto junto a los otros document.getElementById de editarProducto
-            document.getElementById('vista-previa-img').src = p.imagen ? `/storage/${p.imagen}` : '/img/sin-foto.png';
+            configurarImagenPOS(document.getElementById('vista-previa-img'), p);
+            cerrarAltaCatalogo();
             document.getElementById('nombre').value = p.nombre;
             document.getElementById('codigo').value = p.codigo;
             document.getElementById('descripcion').value = p.descripcion ?? '';
@@ -195,7 +229,7 @@ function editarProducto(id) {
             document.getElementById('ubicacion_estante').value = p.ubicacion_estante || ''; // <-- AGREGA ESTO
 
             // 3. Cambiamos el título del modal para avisar que es edición
-            document.getElementById('modalProductoLabel').innerHTML = '<i class="bi bi-pencil-square me-2"></i> Editar Producto';
+            document.getElementById('modalProductoLabel').textContent = 'Editar producto';
 
             // Cambiado por la instancia en vivo
             const modalInstance = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalProducto'));
@@ -252,7 +286,7 @@ function filtrarInventarioContexto(){
     ...Object.entries(p.atributos ?? {}).flat()
   ].join(' ')).includes(q));
   renderizarTablaInventario(filtrados,tbody);
-  if(!filtrados.length)tbody.innerHTML='<tr><td colspan="11" class="text-center text-muted py-4">No encontramos productos.</td></tr>';
+  if(!filtrados.length)tbody.innerHTML='<tr><td colspan="9" class="text-center text-muted py-4">No encontramos productos.</td></tr>';
 }
 
 // Los campos de stock admiten fracciones solo en las unidades de medida divisibles.
@@ -278,6 +312,7 @@ function filtrarCategoriasProducto(seleccion = '') {
         opcion.hidden = !visible;
         opcion.disabled = !visible;
     }
+    categoria.required = Boolean(familia.value);
     categoria.value = [...categoria.options].some(o => o.value === seleccion && !o.disabled) ? seleccion : '';
 }
 
@@ -343,4 +378,98 @@ function serializarAtributosProducto() {
         fila.querySelector('[data-atributo-clave]').value,
         fila.querySelector('[data-atributo-valor]').value
     ]));
+}
+
+
+let tipoAltaCatalogo = null;
+let secuenciaAltaCatalogo = 0;
+
+function cerrarAltaCatalogo() {
+    secuenciaAltaCatalogo++;
+    tipoAltaCatalogo = null;
+    const panel = document.getElementById('alta-catalogo');
+    if (panel) panel.hidden = true;
+}
+
+function abrirAltaCatalogo(tipo) {
+    const familia = document.getElementById('familia_producto');
+    if (tipo === 'categoria' && !familia.value) {
+        alert('Selecciona o crea primero una familia.');
+        return;
+    }
+    secuenciaAltaCatalogo++;
+    tipoAltaCatalogo = tipo;
+    const nombres = {familia:'familia', categoria:'categoría', marca:'marca', unidad:'unidad de medida'};
+    document.getElementById('alta-titulo').textContent = 'Nueva ' + nombres[tipo];
+    document.getElementById('alta-contexto').textContent = tipo === 'categoria'
+        ? 'Familia: ' + familia.selectedOptions[0].textContent : '';
+    document.getElementById('alta-unidad').hidden = tipo !== 'unidad';
+    document.getElementById('alta-nombre').value = '';
+    document.getElementById('alta-codigo').value = '';
+    document.getElementById('alta-decimales').value = '0';
+    document.getElementById('alta-error').textContent = '';
+    document.getElementById('alta-guardar').disabled = false;
+    document.getElementById('alta-catalogo').hidden = false;
+    document.getElementById('alta-nombre').focus();
+}
+
+async function guardarAltaCatalogo() {
+    const tipo = tipoAltaCatalogo;
+    if (!tipo) return;
+    const secuencia = secuenciaAltaCatalogo;
+    const familia = document.getElementById('familia_producto');
+    const datos = {nombre: document.getElementById('alta-nombre').value.trim()};
+    const error = document.getElementById('alta-error');
+    const boton = document.getElementById('alta-guardar');
+    if (!datos.nombre) { error.textContent = 'Escribe un nombre.'; return; }
+    if (tipo === 'categoria') datos.familia_id = familia.value;
+    if (tipo === 'unidad') {
+        datos.codigo = document.getElementById('alta-codigo').value.trim().toUpperCase();
+        datos.decimales = Number(document.getElementById('alta-decimales').value);
+    }
+    const enviar = async () => {
+        const res = await fetch('/api/catalogos/' + tipo, {
+            method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'},
+            body:JSON.stringify(datos)
+        });
+        return [res, await res.json()];
+    };
+    boton.disabled = true;
+    error.textContent = '';
+    try {
+        let [res, cuerpo] = await enviar();
+        if (secuencia !== secuenciaAltaCatalogo) return;
+        if (res.status === 409 && cuerpo.categoria_legada) {
+            if (!confirm(cuerpo.message + ' Productos asociados: ' + cuerpo.productos + '. ¿Confirmar vinculación?')) return;
+            datos.vincular_legada = true;
+            [res, cuerpo] = await enviar();
+        }
+        if (secuencia !== secuenciaAltaCatalogo) return;
+        if (!res.ok) throw new Error(res.status === 403 ? 'Alta rápida disponible solo desde la computadora local hasta implementar permisos.' : cuerpo.message || 'No se pudo crear.');
+        const registro = cuerpo.registro;
+        const ids = {familia:'familia_producto', categoria:'categoria_id', marca:'marca_id', unidad:'unidad_medida'};
+        const selector = document.getElementById(ids[tipo]);
+        const valor = String(tipo === 'unidad' ? registro.codigo : registro.id);
+        let opcion = [...selector.options].find(o => o.value === valor);
+        if (!opcion) { opcion = new Option('', valor); selector.add(opcion); }
+        opcion.textContent = tipo === 'unidad' ? registro.nombre + ' (' + registro.codigo + ')' : registro.nombre;
+        if (tipo === 'categoria') {
+            opcion.dataset.familia = String(registro.familia_id);
+            familia.value = String(registro.familia_id);
+            filtrarCategoriasProducto(valor);
+        } else {
+            selector.value = valor;
+            if (tipo === 'familia') filtrarCategoriasProducto();
+            if (tipo === 'unidad') {
+                opcion.dataset.decimales = String(registro.decimales);
+                ajustarPasoStockInventario();
+            }
+        }
+        datosProductosGlobal = null;
+        cerrarAltaCatalogo();
+    } catch (e) {
+        if (secuencia === secuenciaAltaCatalogo) error.textContent = e.message;
+    } finally {
+        if (secuencia === secuenciaAltaCatalogo) boton.disabled = false;
+    }
 }

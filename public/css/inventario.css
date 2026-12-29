@@ -1,0 +1,51 @@
+/* Inventario PADCOYO: estilos propios, sin modificar Bootstrap global. */
+.inv-panel { color:var(--grafito); background:var(--blanco-calido); border:1px solid var(--borde-suave); border-radius:12px; padding:14px; }
+.inv-toolbar { display:flex; align-items:center; gap:12px; justify-content:space-between; flex-wrap:wrap; margin-bottom:12px; }
+.inv-search { flex:0 1 380px; min-width:180px; }
+.inv-toolbar-actions { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+.inv-button { display:inline-flex; align-items:center; justify-content:center; gap:7px; border:1px solid var(--borde-suave); border-radius:7px; padding:8px 12px; min-height:34px; background:#fff; color:var(--grafito); font-size:12px; font-weight:500; }
+.inv-button:hover:not(:disabled) { background:var(--nube); }
+.inv-button:disabled { opacity:.45; cursor:not-allowed; }
+.inv-primary { background:var(--grafito); color:#fff; border-color:var(--grafito); }
+.inv-primary:hover:not(:disabled) { background:var(--grafito-oscuro); color:#fff; }
+.inv-table-wrap { max-height:calc(100dvh - 175px); overflow:auto; border:1px solid var(--borde-suave); border-radius:8px; }
+.inv-table { font-size:12px; --bs-table-bg:#fff; --bs-table-color:var(--grafito); }
+.inv-table thead { position:sticky; top:0; z-index:1; }
+.inv-table thead th { background:var(--nube); color:#535e69; font-weight:500; white-space:nowrap; padding:9px 10px; }
+.inv-table td { padding:6px 10px; vertical-align:middle; }
+.inv-table tbody tr:hover td { background:#f6f7f8; }
+.inv-product { display:flex; align-items:center; gap:9px; min-width:160px; }
+.inv-thumb { width:32px; height:32px; object-fit:contain; border-radius:5px; background:var(--nube); flex:none; }
+.inv-product-text { min-width:0; max-width:235px; display:grid; gap:1px; }
+.inv-product-name { font-weight:500; }
+.inv-code { font-size:10px; color:#68717e; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; max-width:170px; }
+.inv-stock { border-radius:5px; padding:3px 6px; font-size:10px; white-space:nowrap; color:#fff; }
+.inv-actions { white-space:nowrap; }
+.inv-icon-button { background:transparent; border:0; border-radius:5px; color:#5d6672; width:28px; height:28px; }
+.inv-icon-button:hover { background:var(--nube); color:var(--grafito); }
+.inv-product-modal .modal-dialog { --bs-modal-width:960px; }
+.inv-product-modal .modal-content { background:var(--blanco-calido); border:1px solid var(--borde-suave); border-radius:12px; color:var(--grafito); }
+.inv-product-modal .modal-header,.inv-product-modal .modal-footer { background:#fff; border-color:var(--borde-suave); padding:12px 20px; }
+.inv-product-modal .modal-title { font-size:17px; font-weight:600; }
+.inv-product-modal .modal-body { padding:18px 22px; font-size:13px; }
+.inv-product-modal .inv-label { display:block; font-size:12px; font-weight:500; color:#535e69; margin-bottom:5px; }
+.inv-product-modal .form-control,.inv-product-modal .form-select { background:#fff; border:1px solid var(--borde-suave); border-radius:7px; box-shadow:none; min-height:35px; font-size:13px; padding:7px 10px; }
+.inv-product-modal .form-select { padding-right:30px; }
+.inv-product-modal .form-control:focus,.inv-product-modal .form-select:focus { border-color:var(--coral); box-shadow:0 0 0 2px #e86f611f; }
+.inv-product-modal .form-text { font-size:11px; color:#68717e; }
+.inv-select-add { display:flex; gap:5px; align-items:stretch; }
+.inv-select-add select { min-width:0; flex:1; }
+.inv-add { width:35px; padding:0; flex:none; }
+.inv-quick { background:#fff; border:1px solid var(--borde-suave); border-radius:8px; padding:12px; margin-bottom:14px; }
+.inv-quick-head { display:flex; justify-content:space-between; align-items:center; }
+.inv-error { color:#a33e35; font-size:12px; margin:6px 0; }
+.inv-preview { width:54px; height:54px; object-fit:contain; border-radius:6px; background:var(--nube); }
+.inv-product-modal .input-group > .btn { font-size:12px; }
+@media(max-width:575px) {
+    .inv-panel { padding:9px; }
+    .inv-search { flex-basis:100%; }
+    .inv-toolbar-actions { width:100%; }
+    .inv-product-modal .modal-content { border-radius:0; }
+    .inv-product-modal .modal-body { padding:12px; }
+    .inv-table-wrap { max-height:calc(100dvh - 205px); }
+}

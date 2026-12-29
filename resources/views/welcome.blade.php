@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="/bootstrap-icons.css">
 <link rel="stylesheet" href="/estilos.css">
 <link rel="stylesheet" href="/css/pos.css">
+<link rel="stylesheet" href="/css/inventario.css">
 </head>
 <body>
 <div id="dashboard-wrapper">

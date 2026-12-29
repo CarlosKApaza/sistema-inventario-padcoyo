@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Categoria;
+use App\Models\Familia;
+use App\Models\Marca;
+use App\Models\UnidadMedida;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Validation\Rule;
+
+class AltaCatalogoController extends Controller
+{
+    public function store(Request $request, string $tipo)
+    {
+        // Temporal: no abrir nuevas escrituras en LAN ni producción sin roles.
+        abort_unless(app()->environment('local', 'testing')
+            && in_array($request->ip(), ['127.0.0.1', '::1'], true), 403);
+
+        $request->merge(['nombre' => is_string($request->nombre) ? trim($request->nombre) : $request->nombre]);
+        $reglas = ['nombre' => ['required', 'string', 'max:100']];
+        if ($tipo === 'categoria') {
+            $reglas['familia_id'] = ['required', 'integer', 'exists:familias,id'];
+            $reglas['vincular_legada'] = ['sometimes', 'boolean'];
+        }
+        if ($tipo === 'unidad') {
+            $request->merge(['codigo' => is_string($request->codigo) ? strtoupper(trim($request->codigo)) : $request->codigo]);
+            $reglas['nombre'] = ['required', 'string', 'max:80'];
+            $reglas['codigo'] = ['required', 'string', 'regex:/^[A-Z][A-Z0-9]{0,11}$/D', Rule::notIn(['UNIDAD', 'ML', 'ROLLO'])];
+            $reglas['decimales'] = ['required', 'integer', 'min:0', 'max:3'];
+        }
+        $datos = $request->validate($reglas);
+
+        try {
+            return DB::transaction(function () use ($tipo, $datos) {
+                if ($tipo === 'categoria') {
+                    $registro = Categoria::where('nombre', $datos['nombre'])->lockForUpdate()->first();
+                    if ($registro && $registro->familia_id === null) {
+                        if (!($datos['vincular_legada'] ?? false)) {
+                            return response()->json([
+                                'message' => 'Esta categoría ya existe sin familia. Vincularla afectará a todos sus productos.',
+                                'categoria_legada' => true,
+                                'productos' => $registro->productos()->count(),
+                            ], 409);
+                        }
+                        $registro->update(['familia_id' => $datos['familia_id']]);
+                    } elseif ($registro && (int) $registro->familia_id !== (int) $datos['familia_id']) {
+                        return response()->json(['message' => 'El nombre ya pertenece a otra familia. Por ahora debe ser único.'], 409);
+                    } elseif (!$registro) {
+                        $registro = Categoria::create(['nombre' => $datos['nombre'], 'familia_id' => $datos['familia_id']]);
+                    }
+                } elseif ($tipo === 'unidad') {
+                    $registro = UnidadMedida::where('codigo', $datos['codigo'])->first();
+                    if ($registro && ($registro->nombre !== $datos['nombre'] || $registro->decimales !== (int) $datos['decimales'])) {
+                        return response()->json(['message' => 'El código de unidad ya existe con otra configuración.'], 409);
+                    }
+                    $registro ??= UnidadMedida::create($datos);
+                } else {
+                    $modelo = match ($tipo) {
+                        'familia' => Familia::class,
+                        'marca' => Marca::class,
+                        default => abort(404),
+                    };
+                    $registro = $modelo::firstOrCreate(['nombre' => $datos['nombre']]);
+                }
+                return response()->json(['registro' => $registro]);
+            });
+        } catch (UniqueConstraintViolationException $e) {
+            return response()->json(['message' => 'El registro ya existe. Vuelve a intentarlo o recarga el catálogo.'], 409);
+        }
+    }
+}

@@ -63,7 +63,7 @@ class IntegracionCatalogoTest extends TestCase
         $productos = Producto::orderBy('id')->get();
         $this->assertCount(2, $productos);
         $p = $productos[0];
-        $this->assertStringStartsWith('PROD-', $p->codigo);
+        $this->assertMatchesRegularExpression('/^P-[0-9]{6,}$/', $p->codigo);
         $this->assertNotSame($p->codigo, $productos[1]->codigo);
         $this->patchJson('/api/productos/'.$p->id, ['codigo' => 'CAMBIADO'])->assertStatus(422);
         $this->assertSame($p->codigo, $p->fresh()->codigo);
@@ -91,5 +91,48 @@ class IntegracionCatalogoTest extends TestCase
         $this->assertSame('ANTERIOR-1', $p->fresh()->codigo);
         $this->assertSame('ML', $p->fresh()->unidad_medida);
         $this->assertSame('M', $p->fresh()->unidadNormalizada->codigo);
+    }
+
+    public function test_alta_rapida_crea_y_selecciona_catalogos_sin_duplicar(): void
+    {
+        $f = $this->postJson('/api/catalogos/familia', ['nombre' => 'Prueba'])->assertOk()->json('registro.id');
+        $datos = ['nombre' => 'Categoría prueba', 'familia_id' => $f];
+        $c = $this->postJson('/api/catalogos/categoria', $datos)->assertOk()->json('registro.id');
+        $this->postJson('/api/catalogos/categoria', $datos)->assertOk()->assertJsonPath('registro.id', $c);
+        $m = $this->postJson('/api/catalogos/marca', ['nombre' => 'Marca prueba'])->assertOk()->json('registro.id');
+        $this->postJson('/api/catalogos/unidad', ['nombre'=>'Litro','codigo'=>'L','decimales'=>2])->assertOk();
+        $this->postJson('/api/productos', [
+            'nombre'=>'Producto prueba','unidad_medida'=>'L','categoria_id'=>$c,'marca_id'=>$m,'stock_actual'=>1.25,
+        ])->assertOk();
+        $this->assertEquals($f, Producto::sole()->categoria->familia_id);
+        $this->assertEquals(2, Producto::sole()->unidadNormalizada->decimales);
+    }
+
+    public function test_categoria_legada_requiere_confirmacion_y_no_se_mueve_entre_familias(): void
+    {
+        $cat = Categoria::create(['nombre'=>'Fierros']);
+        $f = Familia::firstOrFail();
+        $datos = ['nombre'=>'Fierros','familia_id'=>$f->id];
+        $this->postJson('/api/catalogos/categoria', $datos)->assertStatus(409)->assertJsonPath('categoria_legada', true);
+        $this->assertNull($cat->fresh()->familia_id);
+        $this->postJson('/api/catalogos/categoria', $datos + ['vincular_legada'=>true])->assertOk();
+        $this->assertEquals($f->id, $cat->fresh()->familia_id);
+        $otra = Familia::where('id','!=',$f->id)->firstOrFail();
+        $this->postJson('/api/catalogos/categoria', ['nombre'=>'Fierros','familia_id'=>$otra->id])->assertStatus(409);
+    }
+
+    public function test_rechaza_alias_reservados_y_alta_desde_lan(): void
+    {
+        $this->postJson('/api/catalogos/unidad', ['nombre'=>'Mililitro','codigo'=>'ML','decimales'=>0])->assertStatus(422);
+        $this->withServerVariables(['REMOTE_ADDR'=>'192.168.1.50'])
+            ->postJson('/api/catalogos/marca', ['nombre'=>'No permitida'])->assertStatus(403);
+    }
+
+    public function test_codigo_corto_no_reutiliza_codigo_legado(): void
+    {
+        Producto::create(['codigo'=>'P-000002','nombre'=>'Legado','unidad_medida'=>'PZA']);
+        $this->postJson('/api/productos',['nombre'=>'Nuevo','unidad_medida'=>'PZA'])->assertOk();
+        $this->assertSame('P-000002', Producto::findOrFail(1)->codigo);
+        $this->assertSame('P-000002-1', Producto::findOrFail(2)->codigo);
     }
 }
