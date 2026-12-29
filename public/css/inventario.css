@@ -246,3 +246,14 @@
 .inv-history-head select { width:105px; font-size:11px; }
 .inv-history-nav { font-size:11px; color:#68717e; }
 .inv-history-nav .inv-button { min-height:28px; padding:4px 8px; }
+
+.inv-excel-resumen {display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;}
+.inv-excel-resumen>div {display:grid;gap:3px;padding:10px;border:1px solid #d8dee4;background:#EEF1F4;border-radius:7px;}
+.inv-excel-resumen strong {font-size:19px;color:#202630;}
+.inv-excel-resumen span {font-size:12px;color:#68717E;}
+.inv-excel-tabla {max-height:45dvh;border:1px solid #d8dee4;border-radius:7px;}
+.inv-excel-tabla table {min-width:850px;}
+.inv-excel-tabla td {vertical-align:top!important;overflow-wrap:anywhere;}
+.inv-excel-tabla details {max-width:260px;}
+.inv-excel-tabla summary {cursor:pointer;}
+#inv-excel-resultado[hidden] {display:none!important;}

@@ -21,3 +21,9 @@ Contrato acordado en docs/README_28-12-2026-CONTINUIDAD_PADCOYO.md: XLSX con hoj
 5. Verificar conteos, precios y ubicaciones en Inventario y POS; permitir consulta aunque stock esté pendiente, sin habilitar cobro definitivo. Mantener el archivo original y respaldos fuera del repositorio.
 
 Los retoques visuales pendientes permanecen en docs/FASE_2_CATALOGO.md y no bloquean el importador.
+
+## 3.2 Lector de Excel — primer incremento
+- Usuario entregó un XLSX con 11 hojas y 75 filas de producto; conserva plantilla original con 11 encabezados. Se acuerda codigo opcional en columna L (o por encabezado), vacío para altas nuevas. El sistema no modifica el archivo del usuario al analizar; tras importar se exportará con códigos permanentes.
+- Inventario mantiene Importar, Exportar y futuro Modo edición en el mismo módulo; no crear entradas nuevas de navegación para estas acciones.
+- POST /api/inventario/excel/leer solo local/testing y loopback, XLSX máx. 5 MB, 5000 filas con datos, límites de dimensiones/ZIP, sin macros/vínculos externos ni cálculo de fórmulas. Lectura sin escritura en BD. Encabezados obligatorios por nombre, codigo opcional, filas ocultas incluidas, filas vacías omitidas, ceros preservados. Diagnóstico por hoja/fila con importes, cantidades, atributos, campos pendientes y códigos repetidos dentro del libro. La validación de catálogos, identidad en BD, reimportación y confirmación de escritura corresponden a siguientes incrementos.
+- Importar abre modal de diagnóstico con filtros de hoja/observaciones y 25 filas por página. Exportar sigue pendiente; aún no existe botón de confirmar importación. Pruebas PHP nuevas pendientes de ejecución local. No se incluye ningún Excel comercial en Git.

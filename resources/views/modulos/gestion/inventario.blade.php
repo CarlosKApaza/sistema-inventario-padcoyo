@@ -56,7 +56,7 @@
                 <div class="context-search inv-search"><i class="bi bi-search" aria-hidden="true"></i><input type="search" id="buscar-inventario" data-context-search placeholder="Buscar producto, código, marca..." oninput="filtrarInventarioContexto(true)"></div>
             </div>
             <div class="inv-toolbar-actions">
-                <button class="inv-button" disabled title="Importación pendiente"><i class="bi bi-upload"></i> Importar</button>
+                <button type="button" class="inv-button" onclick="abrirLecturaExcelInventario()" title="Analizar archivo Excel"><i class="bi bi-upload"></i> Importar</button>
                 <button class="inv-button" disabled title="Exportación pendiente"><i class="bi bi-download"></i> Exportar</button>
                 <button class="inv-button inv-primary" onclick="abrirModalProducto()"><i class="bi bi-plus-lg"></i> Nuevo producto</button>
             </div>
@@ -90,6 +90,7 @@
     </div>
 </section>
 
+@include('modulos.gestion.partials.lectura-excel')
 @include('modulos.gestion.partials.detalle-producto')
 
 <!-- ================= MODAL DE PRODUCTOS ================= -->

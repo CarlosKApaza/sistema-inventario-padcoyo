@@ -23,6 +23,10 @@ Route::get('/productos/{id}/historial-precios', [\App\Http\Controllers\ConsultaH
     ->whereNumber('id')
     ->name('productos.historial-precios');
 
+Route::post('/inventario/excel/leer', \App\Http\Controllers\LecturaInventarioExcelController::class)
+    ->middleware('throttle:10,1')
+    ->name('inventario.excel.leer');
+
 Route::apiResource('productos', ProductoController::class);
 
 Route::post('/catalogos/{tipo}', [\App\Http\Controllers\AltaCatalogoController::class, 'store'])

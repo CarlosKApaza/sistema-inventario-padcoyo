@@ -79,6 +79,7 @@
 <script src="/js/pos/cotizacion.js"></script>
 <script src="/bootstrap.bundle.min.js"></script>
 <script src="/js/inventario/inventario.js"></script>
+<script src="/js/inventario/lectura-excel.js"></script>
 <script src="/js/catalogos.js"></script>
 </body>
 </html>
