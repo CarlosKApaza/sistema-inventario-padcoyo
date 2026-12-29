@@ -55,7 +55,7 @@ async function leerExcelInventario(event) {
         const selector=campoLecturaExcelInventario('familia');selector.replaceChildren(new Option('Todas',''));
         for(const h of resultado.hojas) {
             const linea=document.createElement('div');
-            linea.textContent=h.nombre+': '+h.filas+' filas'+(h.con_codigo?' · con código':' · sin columna código')+(h.errores.length?' · '+h.errores.join(' '):'');
+            linea.textContent=h.nombre+': '+h.filas+(h.filas===1?' fila':' filas')+(h.con_codigo?' · con código':' · sin columna código')+(h.errores.length?' · '+h.errores.join(' '):'');
             if(h.errores.length)linea.className='text-danger';
             hojas.append(linea);
             selector.add(new Option(h.nombre,h.nombre));
@@ -102,11 +102,14 @@ function renderLecturaExcelInventario() {
         }
         const observaciones=document.createElement('td');
         const detalle=document.createElement('details');
-        const titulo=document.createElement('summary');titulo.textContent=f.errores.length?f.errores.length+' errores':f.pendientes.length?f.pendientes.length+' pendientes':'Sin observaciones';
+        const titulo=document.createElement('summary');titulo.textContent=f.errores.length?f.errores.length+(f.errores.length===1?' error':' errores'):f.pendientes.length?f.pendientes.length+(f.pendientes.length===1?' pendiente':' pendientes'):'Sin observaciones';
         if(f.errores.length)titulo.className='text-danger';
         detalle.append(titulo);
-        for(const mensaje of [...f.errores,...f.pendientes]){const linea=document.createElement('div');linea.textContent=mensaje;detalle.append(linea);}
+        const etiquetas={precio_compra:'Precio de compra',precio_venta:'Precio de venta',stock_actual:'Stock actual',stock_minimo:'Stock mínimo',unidad_medida:'Unidad de medida',ubicacion_estante:'Ubicación',marca:'Marca',categoria:'Categoría'};
+        const legible=m=>m.replace(/^([a-z_]+) pendiente$/,(_,campo)=>(etiquetas[campo]||campo)+' pendiente');
+        for(const mensaje of [...f.errores,...f.pendientes.map(legible)]){const linea=document.createElement('div');linea.textContent=mensaje;detalle.append(linea);}
         for(const campo of ['descripcion','stock_actual','stock_minimo','atributos'])if(d[campo]!==null){const linea=document.createElement('div');linea.textContent=campo+': '+d[campo];detalle.append(linea);}
+        if(f.atributos_normalizados){const linea=document.createElement('div');linea.textContent='Atributos normalizados: '+Object.entries(f.atributos_normalizados).map(([k,val])=>k+'='+val).join('; ');detalle.append(linea);}
         observaciones.append(detalle);tr.append(observaciones);tbody.append(tr);
     }
     if(!filas.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=8;td.textContent='No hay filas para mostrar.';tr.append(td);tbody.append(tr);}

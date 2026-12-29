@@ -75,4 +75,17 @@ class LecturaInventarioExcelTest extends TestCase
                 ->post('/api/inventario/excel/leer',['archivo'=>$archivo],['Accept'=>'application/json'])->assertForbidden();
         });
     }
+
+    public function test_normaliza_tildes_sin_perder_valores_y_detecta_colisiones(): void
+    {
+        $this->conLibro(function($libro,$hoja){
+            $hoja->setCellValue('A2','Buzón');$hoja->setCellValue('K2','tamaño=pequeño; diámetro=6 mm');
+            $hoja->setCellValue('A3','Otro');$hoja->setCellValue('K3','tamaño=pequeño; tamano=grande');
+        },function($ruta){
+            $data=app(LectorInventarioExcel::class)->leer($ruta);
+            $this->assertSame(['tamano'=>'pequeño','diametro'=>'6 mm'],$data['filas'][0]['atributos_normalizados']);
+            $this->assertSame([],$data['filas'][0]['errores']);
+            $this->assertStringContainsString('duplicado',implode(' ',$data['filas'][1]['errores']));
+        });
+    }
 }

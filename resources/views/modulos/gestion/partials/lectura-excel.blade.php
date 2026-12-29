@@ -17,7 +17,7 @@
                 <p id="inv-excel-estado" role="status" class="small"></p>
                 <div id="inv-excel-resultado" hidden>
                     <div class="inv-excel-resumen" id="inv-excel-resumen"></div>
-                    <div class="small mt-2" id="inv-excel-hojas"></div>
+                    <details class="small mt-2"><summary>Resumen de hojas</summary><div id="inv-excel-hojas"></div></details>
                     <div class="d-flex flex-wrap align-items-center gap-2 my-3">
                         <label for="inv-excel-familia" class="inv-label mb-0">Hoja</label>
                         <select id="inv-excel-familia" class="form-select form-select-sm" style="width:auto;max-width:100%" onchange="filtrarLecturaExcelInventario()"></select>

@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Models\UnidadMedida;
-use App\Support\AtributosProducto;
+use App\Support\AtributosExcel;
 use App\Support\CantidadComercial;
 use InvalidArgumentException;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
@@ -87,7 +87,10 @@ final class LectorInventarioExcel
                     [$validacion,$pendientes] = $this->revisar($datos);
                     $errores = array_merge($errores,$validacion);
                     $indice = count($filas);
-                    $filas[] = ['hoja'=>$nombre,'fila'=>$n,'datos'=>$datos,'errores'=>$errores,'pendientes'=>$pendientes];
+                    $normalizados = null;
+                    try { $normalizados = AtributosExcel::normalizar($datos['atributos']); }
+                    catch (InvalidArgumentException $e) { /* Ya consta en errores de fila. */ }
+                    $filas[] = ['hoja'=>$nombre,'fila'=>$n,'datos'=>$datos,'atributos_normalizados'=>$normalizados,'errores'=>$errores,'pendientes'=>$pendientes];
                     if ($datos['codigo'] !== null) {
                         $clave = mb_strtoupper((string)$datos['codigo']);
                         $codigos[$clave][] = $indice;
@@ -189,7 +192,7 @@ final class LectorInventarioExcel
         $errores = [];
         $pendientes = [];
         if ($datos['nombre'] === null) $errores[] = 'Falta el nombre del producto.';
-        foreach (['nombre'=>150,'descripcion'=>10000,'categoria'=>100,'marca'=>100,'unidad_medida'=>255,'ubicacion_estante'=>100,'codigo'=>50] as $campo=>$maximo) {
+        foreach (['nombre'=>150,'descripcion'=>10000,'categoria'=>100,'marca'=>100,'unidad_medida'=>255,'ubicacion_estante'=>1000,'codigo'=>50] as $campo=>$maximo) {
             if ($datos[$campo] !== null && (!is_string($datos[$campo]) || mb_strlen($datos[$campo])>$maximo)) {
                 $errores[] = $campo.': requiere texto de hasta '.$maximo.' caracteres.';
             }
@@ -206,7 +209,7 @@ final class LectorInventarioExcel
             }
         }
         if ($datos['atributos'] !== null) {
-            try { AtributosProducto::normalizar($datos['atributos']); }
+            try { AtributosExcel::normalizar($datos['atributos']); }
             catch (InvalidArgumentException $e) { $errores[] = 'atributos: '.$e->getMessage(); }
         }
         foreach (['categoria','marca','unidad_medida','precio_compra','precio_venta','stock_actual','stock_minimo','ubicacion_estante'] as $campo) {
