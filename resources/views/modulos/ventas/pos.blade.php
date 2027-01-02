@@ -15,6 +15,10 @@
             </button>
         </div>
 
+        <div class="d-flex align-items-center gap-2 small px-1 py-1">
+            <input class="form-check-input mt-0" type="checkbox" id="pos-modo-cotizacion" onchange="cambiarModoCotizacionPOS(this)">
+            <label for="pos-modo-cotizacion">Cotización sin reserva de stock</label>
+        </div>
         <div class="pos-category-bar" aria-label="Categorías de productos">
             <button type="button" class="pos-category-arrow" id="pos-categorias-anterior"
                 aria-label="Ver categorías anteriores" disabled>
@@ -263,9 +267,16 @@
                     </div>
                 </div>
             </div>
+            <div class="px-4 pb-3">
+                <label for="cotizar-vigencia" class="form-label">Vigencia (días)</label>
+                <input class="form-control" id="cotizar-vigencia" type="number" min="1" max="30" step="1" value="2">
+                <p class="small text-muted mt-2">Presupuesto informativo; no reserva ni descuenta existencias.</p>
+                <div id="cotizar-estado" class="small" role="status" hidden></div>
+                <a id="cotizar-documento" target="_blank" rel="noopener" class="btn btn-outline-dark mt-2" hidden>Ver cotización guardada</a>
+            </div>
             <div class="modal-footer bg-light">
-                <button type="button" class="btn btn-outline-secondary fw-semibold" data-bs-dismiss="modal">Cancelar</button>
-                <button type="button" class="btn btn-dark fw-bold px-4" onclick="procesarGenerarCotizacion()">
+                <button type="button" class="btn btn-outline-secondary fw-semibold" data-bs-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-dark fw-bold px-4" id="cotizar-guardar" onclick="procesarGenerarCotizacion()">
                     <i class="bi bi-printer me-1"></i> Generar Cotización
                 </button>
             </div>

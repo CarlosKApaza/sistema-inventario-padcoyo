@@ -18,6 +18,8 @@ class CotizacionController extends Controller
             $datos = $request->validate([
                 'nombre_cliente' => ['required', 'string', 'max:255'],
                 'contacto_cliente' => ['nullable', 'string', 'max:255'],
+                'sin_reserva' => ['sometimes','boolean'],
+                'vigencia_dias' => ['sometimes','integer','min:1','max:30'],
                 'carrito' => ['required', 'array', 'min:1', 'max:1000'],
                 'carrito.*.id' => ['required', 'integer', 'min:1', 'distinct'],
                 'carrito.*.cantidad' => ['required', 'numeric', 'gt:0'],
@@ -45,7 +47,7 @@ class CotizacionController extends Controller
                     $precio = CantidadComercial::centavos($producto->precio_venta);
                     $precioEnviado = CantidadComercial::centavos($item['precio']);
 
-                    if ($cantidad === null || $cantidad === 0 || $stock === null || $cantidad > $stock) {
+                    if ($cantidad === null || $cantidad === 0 || (!(bool)($datos['sin_reserva']??false) && ($stock === null || $cantidad > $stock))) {
                         throw ValidationException::withMessages(['carrito' => 'Cantidad o stock inválido: '.$producto->nombre]);
                     }
                     if ($precio === null || $precio === 0 || $precio !== $precioEnviado) {
@@ -72,7 +74,7 @@ class CotizacionController extends Controller
                 $cotizacion->contacto_cliente = $datos['contacto_cliente'] ?? null;
                 $cotizacion->total_neto = $total / 100;
                 $cotizacion->fecha_emision = now();
-                $cotizacion->fecha_vencimiento = now()->addDays(15);
+                $cotizacion->fecha_vencimiento = now()->addDays((int)($datos['vigencia_dias']??2));
                 $cotizacion->save();
 
                 foreach ($detalles as $datosDetalle) {
@@ -87,6 +89,8 @@ class CotizacionController extends Controller
                 'success' => true,
                 'mensaje' => 'Cotizacion guardada exitosamente',
                 'numero_cotizacion' => $cotizacion->numero_cotizacion,
+                'documento_url' => route('cotizaciones.documento',$cotizacion->id),
+                'id' => $cotizacion->id,
             ]);
         } catch (ValidationException $e) {
             return response()->json(['success' => false, 'error' => collect($e->errors())->flatten()->first()], 422);
@@ -94,6 +98,13 @@ class CotizacionController extends Controller
             report($e);
             return response()->json(['success' => false, 'error' => 'No se pudo guardar la cotización.'], 500);
         }
+    }
+
+    public function documento(Request $request,int $id)
+    {
+        abort_unless(app()->environment('local','testing') && in_array($request->ip(),['127.0.0.1','::1'],true),403);
+        $cotizacion=Cotizacion::with('detalles')->findOrFail($id);
+        return response()->view('modulos.ventas.documento_cotizacion',compact('cotizacion'))->header('Cache-Control','no-store');
     }
 
     public function obtenerDetalle($id)

@@ -141,4 +141,19 @@ class DatosComercialesPendientesTest extends TestCase
         $cotizar()->assertOk();
         $this->assertSame(1, DB::table('cotizacions')->count());
     }
+    public function test_cotizacion_informativa_sin_reserva_y_documento_historico(): void
+    {
+        $p=Producto::create($this->datos(['precio_venta'=>12.5]));
+        $datos=['nombre_cliente'=>'Cliente <prueba>','contacto_cliente'=>'123',
+            'sin_reserva'=>true,'vigencia_dias'=>2,
+            'carrito'=>[['id'=>$p->id,'cantidad'=>5,'precio'=>12.5]]];
+        $r=$this->postJson('/modulo/ventas/guardar-cotizacion',$datos)->assertOk()->assertJsonPath('success',true)->json();
+        $this->assertNull($p->fresh()->stock_actual);
+        $this->assertSame(now()->addDays(2)->toDateString(),DB::table('cotizacions')->value('fecha_vencimiento'));
+        $p->update(['precio_venta'=>20]);
+        $this->get('/modulo/cotizacion/documento/'.$r['id'])->assertOk()
+            ->assertSee('Cliente <prueba>')->assertSee('62.50')->assertSee('No reserva existencias');
+        $this->postJson('/modulo/ventas/guardar-cotizacion',$datos)->assertStatus(422);
+        $this->assertSame(1,DB::table('cotizacions')->count());
+    }
 }

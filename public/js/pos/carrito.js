@@ -16,7 +16,7 @@ function validarCantidadCarrito(producto, cantidad) {
         mostrarMensajeCarrito('Ingresa una cantidad positiva compatible con la unidad del producto.');
         return false;
     }
-    const stock = stockProductoPOS(producto);
+    const stock = limiteCarritoPOS(producto);
     if (stock === null || cantidad > stock) {
         mostrarMensajeCarrito('No hay existencias registradas suficientes para esa cantidad.');
         return false;
@@ -132,7 +132,7 @@ function actualizarFilaCarrito(fila, item) {
     const mas = fila.querySelector('[data-cart-action="plus"]');
     const menos = fila.querySelector('[data-cart-action="minus"]');
     const eliminar = fila.querySelector('[data-cart-action="remove"]');
-    const stock = stockProductoPOS(producto);
+    const stock = limiteCarritoPOS(producto);
 
     configurarEntradaCantidadPOS(entrada, producto);
     if (entrada.value !== String(item.cantidad)) entrada.value = item.cantidad;
@@ -256,8 +256,8 @@ function actualizarResumenCarrito(sincronizarEntrada = true) {
     }
 
     document.querySelectorAll('[data-cart-payment]').forEach(boton => {
-        boton.disabled = vacio;
-        boton.setAttribute('aria-pressed', String(boton.dataset.cartPayment === resumenCarritoPOS.pago));
+        boton.disabled = vacio || modoCotizacionPOS;
+        boton.setAttribute('aria-pressed', String(!modoCotizacionPOS && boton.dataset.cartPayment === resumenCarritoPOS.pago));
     });
 
     const cotizar = elemento('cart-quote');
@@ -280,7 +280,7 @@ function renderizarCarrito() {
     const vacio = carrito.length === 0;
 
     if (vaciar) vaciar.disabled = vacio;
-    if (contador) contador.textContent = '(' + carrito.length + ')';
+    if (contador) contador.textContent = carrito.length ? String(carrito.length) : '';
 
     actualizarResumenCarrito();
 

@@ -86,9 +86,18 @@ function ejecutarLogicaModulo(ruta) {
 function filtrarCotizacionesContexto() {
   const entrada = document.getElementById('buscar-cotizaciones'); if (!entrada) return;
   const q = normalizarConsulta(entrada.value);
+  const vigencia=document.getElementById('cot-filtro-estado')?.value||'';
+  const desde=document.getElementById('cot-filtro-desde')?.value||'';
+  const hasta=document.getElementById('cot-filtro-hasta')?.value||'';
   let visibles = 0;
-  document.querySelectorAll('#filas-cotizaciones tr[data-cotizacion]').forEach(tr => { tr.hidden = !normalizarConsulta(tr.textContent).includes(q); if (!tr.hidden) visibles++; });
-  const estado = document.getElementById('cotizaciones-sin-resultados'); if (estado) estado.hidden = visibles > 0 || !q;
+  const filas=document.querySelectorAll('#filas-cotizaciones tr[data-cotizacion]');
+  filas.forEach(tr => { tr.hidden = !normalizarConsulta(tr.textContent).includes(q) || (vigencia&&tr.dataset.estado!==vigencia) || (desde&&tr.dataset.emision<desde) || (hasta&&tr.dataset.emision>hasta); if (!tr.hidden) visibles++; });
+  const estado = document.getElementById('cotizaciones-sin-resultados'); if (estado) estado.hidden = visibles > 0 || filas.length===0;
+  const conteo=document.getElementById('cotizaciones-conteo');if(conteo)conteo.textContent=visibles+' de '+filas.length+' cotizaciones';
+}
+function limpiarFiltrosCotizaciones() {
+  for(const id of ['buscar-cotizaciones','cot-filtro-estado','cot-filtro-desde','cot-filtro-hasta']) {const el=document.getElementById(id);if(el)el.value='';}
+  filtrarCotizacionesContexto();
 }
 function normalizarConsulta(valor) { return String(valor ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
 // Grupos plegables: se conserva la elección en este navegador.

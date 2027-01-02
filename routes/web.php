@@ -18,6 +18,8 @@ Route::get('/modulo/historial-cotizaciones', [ModuloController::class, 'historia
 Route::get('/modulo/cotizacion/detalle/{id}', [App\Http\Controllers\CotizacionController::class, 'obtenerDetalle']);
 
 
+Route::get('/modulo/cotizacion/documento/{id}', [CotizacionController::class,'documento'])->whereNumber('id')->name('cotizaciones.documento');
+
 // Ruta para guardar la cotización, respetando la estructura de módulos:
 Route::post('/modulo/ventas/guardar-cotizacion', [CotizacionController::class, 'guardar']);
 

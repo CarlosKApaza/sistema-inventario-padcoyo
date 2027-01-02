@@ -1,3 +1,19 @@
+// Modo explícito: cotización informativa sin reservar existencias.
+let modoCotizacionPOS=false;
+function cambiarModoCotizacionPOS(entrada) {
+    if (carrito.length) {
+        entrada.checked=modoCotizacionPOS;
+        mostrarMensajeCarrito('Vacía el carrito antes de cambiar el modo de operación.');
+        return;
+    }
+    modoCotizacionPOS=entrada.checked;
+    mostrarMensajeCarrito(modoCotizacionPOS?'Cotización sin reserva: las cantidades no garantizan disponibilidad.':'');
+    renderizarCarrito();
+}
+function limiteCarritoPOS(producto) {
+    if (modoCotizacionPOS) return producto && producto.unidad_medida!==null ? 9999999999 : null;
+    return stockProductoPOS(producto);
+}
 // Controles contextuales del POS. Se inicializan al cargar su vista.
 function leerFiltrosPOS() {
     const filtros = {familia: [], categoria: [], marca: []};
@@ -11,6 +27,8 @@ function inicializarControlesPOS() {
     const area = document.querySelector('.pos-catalogo');
     if (!area || area.dataset.controlesListos) return;
     area.dataset.controlesListos = 'true';
+    const modo=document.getElementById('pos-modo-cotizacion');
+    if(modo)modo.checked=modoCotizacionPOS;
     const buscador = document.getElementById('buscar-pos');
     const track = document.getElementById('pos-categorias');
     const anterior = document.getElementById('pos-categorias-anterior');
@@ -220,7 +238,7 @@ function cantidadEnCarritoPOS(id) {
 }
 
 function cantidadDisponiblePOS(producto) {
-    const stock = stockProductoPOS(producto);
+    const stock = limiteCarritoPOS(producto);
     return stock === null ? 0 : Math.max(0, sumarCantidadPOS(stock, -cantidadEnCarritoPOS(producto.id)));
 }
 
@@ -411,6 +429,7 @@ function actualizarCantidadModal() {
     const unidad = producto?.unidad_medida || 'Por definir';
     const estado = document.getElementById('detalle-disponible');
     estado.textContent = !precioValido ? mensajePrecioPOS(producto)
+        : modoCotizacionPOS ? 'Cotización informativa, sin reserva de existencias'
         : stockProductoPOS(producto) === null ? 'Stock por confirmar'
         : disponible > 0 ? 'Disponible para agregar: ' + formatearNumero(disponible) + ' ' + unidad
         : 'No quedan existencias disponibles para este carrito.';

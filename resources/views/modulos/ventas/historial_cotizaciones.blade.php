@@ -1,74 +1,45 @@
-<div class="container-fluid px-4 py-3">
-    <h1 class="h3 mb-4 text-gray-800">📋 Historial de Cotizaciones</h1>
-
-    <label for="buscar-cotizaciones" class="visually-hidden">Buscar cotizaciones</label>
-    <div class="context-search"><i class="bi bi-search" aria-hidden="true"></i><input type="search" id="buscar-cotizaciones" data-context-search placeholder="Buscar por folio o cliente..." oninput="filtrarCotizacionesContexto()"></div>
-    <p id="cotizaciones-sin-resultados" role="status" hidden>No encontramos cotizaciones.</p>
-    <div class="card shadow">
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover table-striped mb-0">
-                    <thead class="table-dark">
-                        <tr>
-                            <th>Código</th>
-                            <th>Cliente</th>
-                            <th>Fecha Emisión</th>
-                            <th>Vence el</th>
-                            <th class="text-end">Total Neto</th>
-                            <th class="text-center">Acciones</th>
-                        </tr>
-                    </thead>
-
-                    <tbody id="filas-cotizaciones">
-                        @forelse($cotizaciones as $cot)
-                        <tr data-cotizacion>
-                            <td class="text-primary font-weight-bold">{{ $cot->numero_cotizacion }}</td>
-                            <td>{{ $cot->nombre_cliente }}</td>
-                            <td>{{ date('d/m/Y', strtotime($cot->fecha_emision)) }}</td>
-                            <td>{{ date('d/m/Y', strtotime($cot->fecha_vencimiento)) }}</td>
-                            <td class="text-end font-weight-bold text-success">Bs. {{ number_format($cot->total_neto, 2) }}</td>
-                            <td class="text-center">
-                                <button class="btn btn-sm bg-white border shadow-sm text-secondary fw-semibold px-3"
-                                    onclick="verCotizacion('{{ $cot->id }}')"
-                                    title="Ver Detalle"
-                                    onmouseover="this.classList.replace('text-secondary', 'text-dark'); this.classList.replace('border', 'border-secondary');"
-                                    onmouseout="this.classList.replace('text-dark', 'text-secondary'); this.classList.replace('border-secondary', 'border');"
-                                    style="border-radius: 6px; transition: all 0.2s ease;">
-                                    <i class="bi bi-eye me-1"></i> Ver
-                                </button>
-                            </td>
-                        </tr>
-                        @empty
-                        <tr>
-                            <td colspan="6" class="text-center py-4 text-muted">
-                                No hay cotizaciones guardadas en la base de datos aún.
-                            </td>
-                        </tr>
-                        @endforelse
-
-                    </tbody>
-                </table>
-                <!-- Modal de Vista Previa Rápida -->
-                <div class="modal fade" id="modalVistaPreviaCotizacion" tabindex="-1" aria-hidden="true">
-                    <div class="modal-dialog modal-lg modal-dialog-centered">
-                        <div class="modal-content border-0 shadow">
-                            <div class="modal-header bg-dark text-white">
-                                <h5 class="modal-title"><i class="bi bi-file-earmark-text me-2"></i> Vista Previa de Cotización</h5>
-                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                            </div>
-                            <div class="modal-body bg-light" id="contenido-vista-previa">
-                                <!-- JavaScript inyectará la tablita aquí adentro -->
-                            </div>
-                            <div class="modal-footer bg-white border-top-0">
-                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
-                                <button type="button" class="btn btn-primary px-4 shadow-sm" id="btn-abrir-pdf-interactivo">
-                                    <i class="bi bi-box-arrow-up-right me-2"></i> Abrir PDF Editable
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+@php
+    $hoy=now()->toDateString();
+    $vigentes=$cotizaciones->filter(fn($c)=>(string)$c->fecha_vencimiento >= $hoy)->count();
+@endphp
+<section class="inv-panel">
+    <div class="d-flex align-items-center justify-content-between flex-wrap mb-3">
+        <div><h1 class="h5 mb-1">Cotizaciones</h1><p class="small text-muted mb-0">Presupuestos guardados · sin reserva de inventario</p></div>
+        <a href="/?modulo=pos" class="inv-button inv-primary"><i class="bi bi-plus-lg"></i> Nueva cotización</a>
     </div>
-</div>
+    <div class="inv-excel-resumen mb-3">
+        <div><strong>{{ $cotizaciones->count() }}</strong><span>Total</span></div>
+        <div class="inv-excel-metrica-ok"><strong>{{ $vigentes }}</strong><span>Vigentes</span></div>
+        <div class="inv-excel-metrica-warn"><strong>{{ $cotizaciones->count()-$vigentes }}</strong><span>Vencidas</span></div>
+    </div>
+    <div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+        <div class="context-search flex-grow-1"><i class="bi bi-search" aria-hidden="true"></i><input type="search" id="buscar-cotizaciones" data-context-search aria-label="Buscar cotizaciones" placeholder="Folio, cliente o contacto..." oninput="filtrarCotizacionesContexto()"></div>
+        <div><label class="small" for="cot-filtro-estado">Vigencia</label><select class="form-select form-select-sm" id="cot-filtro-estado" onchange="filtrarCotizacionesContexto()"><option value="">Todas</option><option value="vigente">Vigentes</option><option value="vencida">Vencidas</option></select></div>
+        <div><label class="small" for="cot-filtro-desde">Emisión desde</label><input class="form-control form-control-sm" type="date" id="cot-filtro-desde" onchange="filtrarCotizacionesContexto()"></div>
+        <div><label class="small" for="cot-filtro-hasta">Emisión hasta</label><input class="form-control form-control-sm" type="date" id="cot-filtro-hasta" onchange="filtrarCotizacionesContexto()"></div>
+        <button type="button" class="inv-button" onclick="limpiarFiltrosCotizaciones()">Limpiar</button>
+    </div>
+    <p id="cotizaciones-sin-resultados" role="status" class="small text-muted" hidden>No encontramos cotizaciones con estos filtros.</p>
+    <div class="inv-table-wrap inv-excel-tabla" style="max-height:65dvh">
+        <table class="table inv-table align-middle mb-0">
+            <thead><tr><th>Folio</th><th>Cliente / contacto</th><th>Emisión</th><th>Vencimiento</th><th>Estado</th><th class="text-end">Total (Bs)</th><th>Acciones</th></tr></thead>
+            <tbody id="filas-cotizaciones">
+                @forelse($cotizaciones as $cot)
+                    @php($vigente=(string)$cot->fecha_vencimiento >= $hoy)
+                    <tr data-cotizacion data-emision="{{ substr((string)$cot->fecha_emision,0,10) }}" data-estado="{{ $vigente?'vigente':'vencida' }}">
+                        <td class="fw-semibold">{{ $cot->numero_cotizacion }}</td>
+                        <td>{{ $cot->nombre_cliente }}<small class="d-block text-muted">{{ $cot->contacto_cliente ?? 'Sin contacto' }}</small></td>
+                        <td>{{ date('d/m/Y',strtotime($cot->fecha_emision)) }}</td>
+                        <td>{{ date('d/m/Y',strtotime($cot->fecha_vencimiento)) }}</td>
+                        <td><span class="inv-excel-chip {{ $vigente?'inv-excel-chip-ok':'inv-excel-chip-warn' }}">{{ $vigente?'Vigente':'Vencida' }}</span></td>
+                        <td class="text-end fw-semibold">{{ number_format($cot->total_neto,2) }}</td>
+                        <td><a class="inv-button" href="{{ route('cotizaciones.documento',$cot->id) }}" target="_blank" rel="noopener" title="Ver cotización"><i class="bi bi-eye"></i> Ver</a></td>
+                    </tr>
+                @empty
+                    <tr><td colspan="7" class="text-center text-muted py-4">Aún no hay cotizaciones guardadas.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+    <p id="cotizaciones-conteo" class="small text-muted mt-2"></p>
+</section>
