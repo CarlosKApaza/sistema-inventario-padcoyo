@@ -68,13 +68,15 @@ class CotizacionController extends Controller
                     ];
                 }
 
+                // Fechas comerciales de Bolivia, independientes del reloj UTC del servidor.
+                $emision = now('America/La_Paz');
                 $cotizacion = new Cotizacion();
-                $cotizacion->numero_cotizacion = 'COT-'.date('Ymd-His').'-'.bin2hex(random_bytes(3));
+                $cotizacion->numero_cotizacion = 'COT-'.$emision->format('Ymd-His').'-'.bin2hex(random_bytes(3));
                 $cotizacion->nombre_cliente = $datos['nombre_cliente'];
                 $cotizacion->contacto_cliente = $datos['contacto_cliente'] ?? null;
                 $cotizacion->total_neto = $total / 100;
-                $cotizacion->fecha_emision = now();
-                $cotizacion->fecha_vencimiento = now()->addDays((int)($datos['vigencia_dias']??2));
+                $cotizacion->fecha_emision = $emision->toDateString();
+                $cotizacion->fecha_vencimiento = $emision->copy()->addDays((int)($datos['vigencia_dias']??2))->toDateString();
                 $cotizacion->save();
 
                 foreach ($detalles as $datosDetalle) {

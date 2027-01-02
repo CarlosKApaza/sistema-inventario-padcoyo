@@ -1,5 +1,5 @@
 @php
-    $hoy=now()->toDateString();
+    $hoy=now('America/La_Paz')->toDateString();
     $vigentes=$cotizaciones->filter(fn($c)=>(string)$c->fecha_vencimiento >= $hoy)->count();
 @endphp
 <section class="inv-panel">
