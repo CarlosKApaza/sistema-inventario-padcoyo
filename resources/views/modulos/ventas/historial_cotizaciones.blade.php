@@ -2,17 +2,17 @@
     $hoy=now('America/La_Paz')->toDateString();
     $vigentes=$cotizaciones->filter(fn($c)=>(string)$c->fecha_vencimiento >= $hoy)->count();
 @endphp
-<section class="inv-panel">
+<section class="inv-panel cot-panel">
     <div class="d-flex align-items-center justify-content-between flex-wrap mb-3">
         <div><h1 class="h5 mb-1">Cotizaciones</h1><p class="small text-muted mb-0">Presupuestos guardados · sin reserva de inventario</p></div>
-        <a href="/?modulo=pos" class="inv-button inv-primary"><i class="bi bi-plus-lg"></i> Nueva cotización</a>
+        <a href="/?modulo=pos&amp;modo=cotizacion" onclick="abrirNuevaCotizacionPOS(event)" class="inv-button inv-primary cot-nueva"><i class="bi bi-plus-lg"></i> Nueva cotización</a>
     </div>
-    <div class="inv-excel-resumen mb-3">
-        <div><strong>{{ $cotizaciones->count() }}</strong><span>Total</span></div>
-        <div class="inv-excel-metrica-ok"><strong>{{ $vigentes }}</strong><span>Vigentes</span></div>
-        <div class="inv-excel-metrica-warn"><strong>{{ $cotizaciones->count()-$vigentes }}</strong><span>Vencidas</span></div>
+    <div class="cot-resumen mb-3">
+        <div class="cot-metrica cot-total"><i class="bi bi-files" aria-hidden="true"></i><div><span>Total de cotizaciones</span><strong>{{ $cotizaciones->count() }}</strong></div></div>
+        <div class="cot-metrica cot-vigentes"><i class="bi bi-calendar-check" aria-hidden="true"></i><div><span>Vigentes</span><strong>{{ $vigentes }}</strong></div></div>
+        <div class="cot-metrica cot-vencidas"><i class="bi bi-calendar-x" aria-hidden="true"></i><div><span>Vencidas</span><strong>{{ $cotizaciones->count()-$vigentes }}</strong></div></div>
     </div>
-    <div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+    <div class="cot-filtros d-flex flex-wrap align-items-end gap-2 mb-3">
         <div class="context-search flex-grow-1"><i class="bi bi-search" aria-hidden="true"></i><input type="search" id="buscar-cotizaciones" data-context-search aria-label="Buscar cotizaciones" placeholder="Folio, cliente o contacto..." oninput="filtrarCotizacionesContexto()"></div>
         <div><label class="small" for="cot-filtro-estado">Vigencia</label><select class="form-select form-select-sm" id="cot-filtro-estado" onchange="filtrarCotizacionesContexto()"><option value="">Todas</option><option value="vigente">Vigentes</option><option value="vencida">Vencidas</option></select></div>
         <div><label class="small" for="cot-filtro-desde">Emisión desde</label><input class="form-control form-control-sm" type="date" id="cot-filtro-desde" onchange="filtrarCotizacionesContexto()"></div>
@@ -36,7 +36,7 @@
                         <td><a class="inv-button" href="{{ route('cotizaciones.documento',$cot->id) }}" target="_blank" rel="noopener" title="Ver cotización"><i class="bi bi-eye"></i> Ver</a></td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="text-center text-muted py-4">Aún no hay cotizaciones guardadas.</td></tr>
+                    <tr><td colspan="7" class="text-center text-muted py-4"><i class="bi bi-file-earmark-text d-block fs-3 mb-2" aria-hidden="true"></i>Aún no hay cotizaciones guardadas.<small class="d-block mt-1">Selecciona Nueva cotización para preparar tu primer presupuesto.</small></td></tr>
                 @endforelse
             </tbody>
         </table>

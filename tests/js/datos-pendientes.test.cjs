@@ -34,3 +34,18 @@ test('POS bloquea precio o stock pendientes y precio cero', () => {
     assert.equal(vm.runInContext('mensajePrecioPOS(obtenerProductoPOS(3))', c), 'Precio cero (no vendible)');
     assert.equal(vm.runInContext('carrito.length', c), 0);
 });
+
+test('modo cotizacion admite stock pendiente sin admitir precio o unidad pendientes', () => {
+    const c=cargar();
+    vm.runInContext("datosProductosGlobal=[{id:1,nombre:'Cemento',unidad_medida:'BL',precio_venta:90,stock_actual:null},{id:2,unidad_medida:null,precio_venta:12,stock_actual:null},{id:3,unidad_medida:'BL',precio_venta:null,stock_actual:null}]",c);
+    assert.equal(vm.runInContext('agregarAlCarrito(1,2)',c),false);
+    vm.runInContext('cambiarModoCotizacionPOS({checked:true})',c);
+    assert.equal(vm.runInContext('agregarAlCarrito(1,2)',c),true);
+    assert.equal(vm.runInContext('agregarAlCarrito(2,1)',c),false);
+    assert.equal(vm.runInContext('agregarAlCarrito(3,1)',c),false);
+    assert.equal(vm.runInContext('stockProductoPOS(obtenerProductoPOS(1))',c),null);
+    vm.runInContext('cambiarModoCotizacionPOS({checked:false})',c);
+    assert.equal(vm.runInContext('modoCotizacionPOS',c),true);
+    vm.runInContext('vaciarCarrito(); cambiarModoCotizacionPOS({checked:false})',c);
+    assert.equal(vm.runInContext('agregarAlCarrito(1,1)',c),false);
+});

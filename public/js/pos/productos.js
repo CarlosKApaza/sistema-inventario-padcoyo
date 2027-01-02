@@ -1,5 +1,22 @@
 // Modo explícito: cotización informativa sin reservar existencias.
 let modoCotizacionPOS=false;
+function mostrarModoCotizacionPOS() {
+    const panel=document.getElementById('pos-modo-panel');
+    const entrada=document.getElementById('pos-modo-cotizacion');
+    const texto=document.getElementById('pos-modo-descripcion');
+    if(entrada)entrada.checked=modoCotizacionPOS;
+    if(panel)panel.classList.toggle('is-quote',modoCotizacionPOS);
+    if(texto)texto.textContent=modoCotizacionPOS
+        ? 'Puedes agregar productos con precio y unidad definidos, aunque falte contar el stock. No se reserva mercadería.'
+        : 'Para presupuestar productos sin stock confirmado, activa el modo cotización.';
+}
+async function abrirNuevaCotizacionPOS(evento) {
+    if(evento.ctrlKey||evento.metaKey||evento.shiftKey||evento.altKey||evento.button!==0)return;
+    evento.preventDefault();
+    if(!carrito.length)modoCotizacionPOS=true;
+    await navegarModulo('pos');
+    if(!modoCotizacionPOS)mostrarMensajeCarrito('Vacía el carrito actual para activar el modo cotización sin reserva.');
+}
 function cambiarModoCotizacionPOS(entrada) {
     if (carrito.length) {
         entrada.checked=modoCotizacionPOS;
@@ -7,11 +24,12 @@ function cambiarModoCotizacionPOS(entrada) {
         return;
     }
     modoCotizacionPOS=entrada.checked;
+    mostrarModoCotizacionPOS();
     mostrarMensajeCarrito(modoCotizacionPOS?'Cotización sin reserva: las cantidades no garantizan disponibilidad.':'');
     renderizarCarrito();
 }
 function limiteCarritoPOS(producto) {
-    if (modoCotizacionPOS) return producto && producto.unidad_medida!==null ? 9999999999 : null;
+    if (modoCotizacionPOS) return producto && typeof producto.unidad_medida==='string' && producto.unidad_medida.trim() ? 9999999999 : null;
     return stockProductoPOS(producto);
 }
 // Controles contextuales del POS. Se inicializan al cargar su vista.
@@ -27,8 +45,13 @@ function inicializarControlesPOS() {
     const area = document.querySelector('.pos-catalogo');
     if (!area || area.dataset.controlesListos) return;
     area.dataset.controlesListos = 'true';
-    const modo=document.getElementById('pos-modo-cotizacion');
-    if(modo)modo.checked=modoCotizacionPOS;
+    const url=new URL(location.href);
+    if(url.searchParams.get('modulo')==='pos' && url.searchParams.get('modo')==='cotizacion'){
+        if(!carrito.length)modoCotizacionPOS=true;
+        url.searchParams.delete('modo');
+        history.replaceState(history.state,'',url);
+    }
+    mostrarModoCotizacionPOS();
     const buscador = document.getElementById('buscar-pos');
     const track = document.getElementById('pos-categorias');
     const anterior = document.getElementById('pos-categorias-anterior');

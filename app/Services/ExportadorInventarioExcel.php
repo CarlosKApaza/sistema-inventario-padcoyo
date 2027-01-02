@@ -69,7 +69,7 @@ final class ExportadorInventarioExcel
         return response()->streamDownload(function()use($libro){
             try {(new Xlsx($libro))->save('php://output');}
             finally {$libro->disconnectWorksheets();}
-        },'INVENTARIO_PADCOYO_'.now()->format('Y-m-d_His').'.xlsx',[
+        },'INVENTARIO_PADCOYO_'.now('America/La_Paz')->format('Y-m-d_His').'.xlsx',[
             'Content-Type'=>'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             'Cache-Control'=>'no-store',
         ]);

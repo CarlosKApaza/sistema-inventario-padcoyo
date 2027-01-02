@@ -15,9 +15,15 @@
             </button>
         </div>
 
-        <div class="d-flex align-items-center gap-2 small px-1 py-1">
-            <input class="form-check-input mt-0" type="checkbox" id="pos-modo-cotizacion" onchange="cambiarModoCotizacionPOS(this)">
-            <label for="pos-modo-cotizacion">Cotización sin reserva de stock</label>
+        <div class="pos-modo-panel" id="pos-modo-panel">
+            <i class="bi bi-file-earmark-text pos-modo-icon" aria-hidden="true"></i>
+            <div class="pos-modo-texto">
+                <label for="pos-modo-cotizacion">Modo cotización</label>
+                <small id="pos-modo-descripcion">Para presupuestar productos sin stock confirmado, activa el modo cotización.</small>
+            </div>
+            <div class="form-check form-switch m-0">
+                <input class="form-check-input" role="switch" type="checkbox" id="pos-modo-cotizacion" aria-label="Cotización sin reserva de stock" aria-describedby="pos-modo-descripcion" onchange="cambiarModoCotizacionPOS(this)">
+            </div>
         </div>
         <div class="pos-category-bar" aria-label="Categorías de productos">
             <button type="button" class="pos-category-arrow" id="pos-categorias-anterior"

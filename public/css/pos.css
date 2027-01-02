@@ -1626,3 +1626,14 @@
 }
 
 #detalle-ubicacion { white-space:pre-line; overflow-wrap:anywhere; }
+
+/* Modo de operación explícito, sin alterar la disponibilidad real. */
+.pos-modo-panel{display:flex;align-items:center;gap:10px;background:#FAFAF8;border:1px solid #CBD4DC;border-radius:9px;padding:9px 12px;margin:0 0 2px;color:#202630}
+.pos-modo-panel.is-quote{background:#E4F2EB;border-color:#91BFA9}
+.pos-modo-icon{font-size:20px;color:#526373}
+.pos-modo-panel.is-quote .pos-modo-icon{color:#27856A}
+.pos-modo-texto{flex:1;min-width:0;line-height:1.35}
+.pos-modo-texto label{display:block;font-size:12px;font-weight:600;cursor:pointer}
+.pos-modo-texto small{display:block;color:#586574;font-size:11px}
+.pos-modo-panel .form-check-input{cursor:pointer;width:2.4em;height:1.25em;margin-top:0;border-color:#95A4B2}
+.pos-modo-panel .form-check-input:checked{background-color:#27856A;border-color:#27856A}
