@@ -295,3 +295,7 @@ summary.inv-excel-chip { display:list-item; width:fit-content; list-style-positi
 #inv-excel-importar[hidden] { display:none!important; }
 #inv-excel-importar:not(:disabled) { background:#27856A; border-color:#27856A; color:#fff; }
 #inv-excel-importar:hover:not(:disabled) { background:#1C654F; }
+
+.inv-excel-accion-sin_cambios { background:#E1E7EC; color:#344454; }
+.inv-excel-confirmacion { padding:12px 20px; background:#EEF1F4; border-top:1px solid #CBD4DC; color:#202630; }
+.inv-excel-confirmacion[hidden] { display:none!important; }

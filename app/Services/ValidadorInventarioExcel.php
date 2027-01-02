@@ -19,6 +19,34 @@ final class ValidadorInventarioExcel
         return mb_strtolower(trim(preg_replace('/\s+/u',' ',Str::ascii($valor ?? '', 'es'))));
     }
 
+    // Sin código solo se permite omitir una coincidencia íntegra y única.
+    // Nunca se modifica un producto identificado únicamente por nombre.
+    private function identico(Producto $p,array $fila,array $plan): bool
+    {
+        $d=$fila['datos'];
+        $familia=$p->categoria?->familia_id??$p->familia_pendiente_id;
+        if ((string)$familia!==(string)($plan['familia']['id']??null)) return false;
+        if ($plan['categoria']['crear']??false) return false;
+        if ($plan['marca']['crear']??false) return false;
+        foreach (['categoria_id'=>'categoria','marca_id'=>'marca','unidad_medida_id'=>'unidad'] as $campo=>$grupo) {
+            if ((string)$p->{$campo}!==(string)($plan[$grupo]['id']??null)) return false;
+        }
+        foreach (['nombre','descripcion'] as $campo) {
+            if ($p->{$campo}!==$d[$campo]) return false;
+        }
+        foreach (['precio_compra','precio_venta','stock_minimo'] as $campo) {
+            $normalizar=fn($x)=>$campo==='stock_minimo'?CantidadComercial::milesimas($x,3):CantidadComercial::centavos($x);
+            if (($p->{$campo}===null)!==($d[$campo]===null) || $normalizar($p->{$campo})!==$normalizar($d[$campo])) return false;
+        }
+        $a=$p->atributos??[];$b=$fila['atributos_normalizados']??[];
+        ksort($a);ksort($b);
+        if ($a!==$b) return false;
+        $ids=$p->existencias->pluck('deposito_id')->map(fn($id)=>(int)$id)->sort()->values()->all();
+        $otros=array_map(fn($x)=>(int)$x['id'],$plan['ubicaciones']);sort($otros);
+        if ($p->ubicacion_estante!==null || $ids!==$otros) return false;
+        return $d['stock_actual']===null;
+    }
+
     public function validar(array $lectura): array
     {
         $familias = Familia::all()->groupBy(fn($x)=>$this->clave($x->nombre));
@@ -26,7 +54,7 @@ final class ValidadorInventarioExcel
         $marcas = Marca::all()->groupBy(fn($x)=>$this->clave($x->nombre));
         $unidades = UnidadMedida::all()->groupBy(fn($x)=>$this->clave($x->codigo));
         $depositos = Deposito::all()->groupBy(fn($x)=>$this->clave($x->nombre));
-        $productos = Producto::with('marca:id,nombre')->withExists('existencias')->get();
+        $productos = Producto::with(['marca:id,nombre','categoria:id,familia_id','existencias'])->withExists('existencias')->get();
         $porCodigo = $productos->groupBy(fn($x)=>mb_strtoupper($x->codigo));
         $porNombre = $productos->groupBy(fn($x)=>$this->clave($x->nombre));
         $nombresExcel = [];
@@ -38,7 +66,7 @@ final class ValidadorInventarioExcel
             if (!$g || $g->count()!==1 || !$g->first()->activo) $hoja['errores'][]='Familia de la hoja desconocida, ambigua o inactiva.';
         }
         unset($hoja);
-        $acciones=['nuevo'=>0,'actualizar'=>0,'revisar'=>0];
+        $acciones=['nuevo'=>0,'actualizar'=>0,'revisar'=>0,'sin_cambios'=>0];
         $nuevasCategorias=[]; $nuevasMarcas=[];
         foreach ($lectura['filas'] as $i=>&$fila) {
             $d=$fila['datos']; $errores=$fila['errores']; $avisos=[]; $candidatos=[]; $producto=null;
@@ -94,6 +122,7 @@ final class ValidadorInventarioExcel
                     if (!$plan['ubicaciones']) $errores[]='No se reconoció ninguna ubicación.';
                 }
                 if ($d['stock_actual']!==null) $errores[]='Stock informado: requiere conciliación separada. Deja stock_actual vacío para importar el catálogo sin aplicar saldos.';
+                $omitir=false;
                 if ($d['codigo']!==null) {
                     $g=$porCodigo->get(mb_strtoupper($d['codigo']));
                     if (!$g || $g->count()!==1) $errores[]='Código desconocido o ambiguo; no se creará otro producto con ese código.';
@@ -104,7 +133,14 @@ final class ValidadorInventarioExcel
                             $candidatos[]=['codigo'=>$p->codigo,'nombre'=>$p->nombre,'marca'=>$p->marca?->nombre];
                         }
                     }
-                    if ($candidatos) $errores[]='Posible coincidencia con el inventario: confirma el código antes de actualizar.';
+                    if (count($candidatos)===1 && !$errores) {
+                        $candidato=$porCodigo->get(mb_strtoupper($candidatos[0]['codigo']))?->first();
+                        if ($candidato && $this->identico($candidato,$fila,$plan)) {
+                            $producto=$candidato;$omitir=true;
+                            $avisos[]='Coincidencia exacta: se conserva el producto sin modificarlo.';
+                        }
+                    }
+                    if ($candidatos && !$omitir) $errores[]='Posible coincidencia con el inventario: confirma el código antes de actualizar.';
                     foreach ($nombresExcel[$this->clave($d['nombre'])] ?? [] as $otro) {
                         if ($otro===$i) continue;
                         $m=$lectura['filas'][$otro]['datos']['marca'];
@@ -113,7 +149,7 @@ final class ValidadorInventarioExcel
                         }
                     }
                 }
-                if ($producto) {
+                if ($producto && !$omitir) {
                     if ($plan['unidad'] && $producto->unidad_medida_id!=$plan['unidad']['id']
                         && !($producto->unidad_medida === null && $producto->stock_actual === null && $producto->stock_minimo === null
                         && !$producto->existencias()->whereNotNull('cantidad')->exists())) $errores[]='No cambiar automáticamente una unidad vigente; requiere revisión comercial.';
@@ -130,9 +166,9 @@ final class ValidadorInventarioExcel
             $fila['errores']=array_values(array_unique($errores));
             $fila['avisos']=$avisos; $fila['catalogos']=$plan; $fila['candidatos']=$candidatos;
             $fila['producto_existente']=$producto?['codigo'=>$producto->codigo,'nombre'=>$producto->nombre,'precio_venta'=>$producto->precio_venta,'precio_compra'=>$producto->precio_compra]:null;
-            $fila['accion']=$fila['errores']?'revisar':($producto?'actualizar':'nuevo');
+            $fila['accion']=$fila['errores']?'revisar':($producto?(($omitir??false)||$this->identico($producto,$fila,$plan)?'sin_cambios':'actualizar'):'nuevo');
             $acciones[$fila['accion']]++;
-            if ($fila['accion']==='revisar') continue;
+            if (in_array($fila['accion'],['revisar','sin_cambios'],true)) continue;
             if ($plan['categoria'] && $plan['categoria']['crear']) {
                 $familia=$plan['familia']['nombre'];$nombre=$plan['categoria']['nombre'];
                 $nuevasCategorias[$this->clave($familia).'|'.$this->clave($nombre)]=['familia'=>$familia,'nombre'=>$nombre];
@@ -140,6 +176,15 @@ final class ValidadorInventarioExcel
             if ($plan['marca'] && $plan['marca']['crear']) $nuevasMarcas[$this->clave($plan['marca']['nombre'])]=$plan['marca']['nombre'];
         }
         unset($fila);
+        // Impide que dos filas se refieran al mismo SKU por vías distintas.
+        $destinos=[];
+        foreach ($lectura['filas'] as $i=>$fila) {
+            if ($fila['accion']!=='revisar' && $fila['producto_existente']) $destinos[$fila['producto_existente']['codigo']][]=$i;
+        }
+        foreach ($destinos as $indices) if(count($indices)>1) foreach($indices as $i) {
+            $fila=&$lectura['filas'][$i];$acciones[$fila['accion']]--;$acciones['revisar']++;
+            $fila['accion']='revisar';$fila['errores'][]='Varias filas identifican el mismo producto.';unset($fila);
+        }
         $lectura['resumen']['hojas_con_errores']=count(array_filter($lectura['hojas'],fn($h)=>count($h['errores'])>0));
         $lectura['resumen']['filas_con_errores']=$acciones['revisar'];
         $lectura['resumen']['filas_con_pendientes']=count(array_filter($lectura['filas'],fn($f)=>!$f['errores'] && count($f['pendientes'])>0));

@@ -59,6 +59,7 @@ final class ImportadorInventarioExcel
         if (!$this->destinoPermitido()) $motivo='La importación solo está habilitada en padcoyo_2027.';
         elseif ($plan['resumen']['hojas_con_errores'] || $val['acciones']['revisar']) $motivo='Corrige todos los errores y vuelve a validar.';
         elseif (!$plan['resumen']['filas']) $motivo='No hay productos para importar.';
+        elseif (!$val['acciones']['nuevo']&&!$val['acciones']['actualizar']) $motivo='Todos los productos coinciden. No hay cambios para importar.';
         $plan['validacion']['puede_importar']=$motivo===null;
         $plan['validacion']['motivo']=$motivo;
         $plan['validacion']['firma']=$motivo===null?$this->firma($ruta,$plan):null;
@@ -80,6 +81,11 @@ final class ImportadorInventarioExcel
                 $categorias=[];$marcas=[];$creados=0;$actualizados=0;$sinCambios=0;$codigos=[];
                 $clave=fn($s)=>mb_strtolower(trim(preg_replace('/\s+/u',' ',Str::ascii($s,'es'))));
                 foreach ($plan['filas'] as $f) {
+                    if ($f['accion']==='sin_cambios') {
+                        $sinCambios++;
+                        $codigos[]=['hoja'=>$f['hoja'],'fila'=>$f['fila'],'codigo'=>$f['producto_existente']['codigo']];
+                        continue;
+                    }
                     $d=$f['datos'];$p=$f['catalogos'];
                     $existente=$f['accion']==='actualizar'
                         ? Producto::where('codigo',$f['producto_existente']['codigo'])->firstOrFail() : null;

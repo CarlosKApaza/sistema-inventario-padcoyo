@@ -6,7 +6,7 @@ function resumenValidacionExcel(resultado) {
     return {
         tono:revisar?'warning':'success',
         titulo:revisar?'Validación completada con observaciones':'Validación completada',
-        texto:'Base activa: '+base_datos+' · '+acciones.nuevo+' altas propuestas · '+acciones.actualizar+' actualizaciones · '+acciones.revisar+' por revisar. '+(hojas?hojas+' hojas con errores. ':'')+'No se guardó ningún producto.',
+        texto:'Base activa: '+base_datos+' · '+acciones.nuevo+' altas propuestas · '+acciones.actualizar+' actualizaciones · '+acciones.revisar+' por revisar · '+(acciones.sin_cambios??0)+' sin cambios. '+(hojas?hojas+' hojas con errores. ':'')+'No se guardó ningún producto.',
     };
 }
 function coincideRevisionExcel(f,familia,revision,accion) {
@@ -49,6 +49,8 @@ function limpiarLecturaExcelInventario() {
     if(!modal)return;
     modal.excelSecuencia=(modal.excelSecuencia||0)+1;
     modal.excelDatos=null;
+    campoLecturaExcelInventario('confirmacion').hidden=true;
+    campoLecturaExcelInventario('importar').onclick=()=>confirmarImportacionExcelInventario();
     campoLecturaExcelInventario('importar').hidden=true;
     campoLecturaExcelInventario('importar').disabled=true;
     campoLecturaExcelInventario('importar').textContent='Confirmar importación';
@@ -100,7 +102,7 @@ async function leerExcelInventario(event,validar=false) {
         if(!res.ok)throw new Error(resultado.errors?.archivo?.[0]||resultado.message||'No se pudo analizar el archivo.');
         modal.excelDatos=resultado;
         const resumen=campoLecturaExcelInventario('resumen');resumen.replaceChildren();
-        const indicadores=resultado.validacion? [['Productos',resultado.resumen.filas],['Altas propuestas',resultado.validacion.acciones.nuevo],['Actualizaciones propuestas',resultado.validacion.acciones.actualizar],['Por revisar',resultado.validacion.acciones.revisar],['Hojas con errores',resultado.resumen.hojas_con_errores]] : [['Hojas',resultado.resumen.hojas],['Filas con datos',resultado.resumen.filas],['Con errores',resultado.resumen.filas_con_errores],['Con pendientes',resultado.resumen.filas_con_pendientes],['Sin observaciones',resultado.resumen.sin_observaciones]];
+        const indicadores=resultado.validacion? [['Productos',resultado.resumen.filas],['Altas propuestas',resultado.validacion.acciones.nuevo],['Actualizaciones propuestas',resultado.validacion.acciones.actualizar],['Sin cambios',resultado.validacion.acciones.sin_cambios??0],['Por revisar',resultado.validacion.acciones.revisar],['Hojas con errores',resultado.resumen.hojas_con_errores]] : [['Hojas',resultado.resumen.hojas],['Filas con datos',resultado.resumen.filas],['Con errores',resultado.resumen.filas_con_errores],['Con pendientes',resultado.resumen.filas_con_pendientes],['Sin observaciones',resultado.resumen.sin_observaciones]];
         for(const [etiqueta,valor] of indicadores) {
             const item=document.createElement('div');
             if(['Altas propuestas','Sin observaciones'].includes(etiqueta))item.className='inv-excel-metrica-ok';
@@ -133,10 +135,10 @@ async function leerExcelInventario(event,validar=false) {
             const importar=campoLecturaExcelInventario('importar');
             importar.hidden=!info.puede_importar;
             importar.disabled=!info.puede_importar;
-            importar.textContent='Importar '+resultado.resumen.filas+' productos';
+            importar.textContent='Importar '+(info.acciones.nuevo+info.acciones.actualizar)+' productos';
             campoLecturaExcelInventario('accion-wrap').hidden=false;
             if(info.acciones.revisar>0)campoLecturaExcelInventario('accion').value='revisar';
-            avisoLecturaExcel(estado.titulo,info.acciones.nuevo+' altas · '+info.acciones.actualizar+' actualizaciones · '+info.acciones.revisar+' por revisar');
+            avisoLecturaExcel(estado.titulo,info.acciones.nuevo+' altas · '+info.acciones.actualizar+' actualizaciones · '+info.acciones.revisar+' por revisar · '+(info.acciones.sin_cambios??0)+' sin cambios');
         } else {
             estadoLecturaExcel(resultado.resumen.filas_con_errores||resultado.resumen.hojas_con_errores?'warning':'success','Lectura completada','Archivo leído. Pulsa Validar con inventario para comparar los datos; no se guardó ningún producto.');
         }
@@ -183,7 +185,7 @@ function renderLecturaExcelInventario() {
     for(const f of filas.slice(inicio,inicio+25)) {
         const d=f.datos,tr=document.createElement('tr');
         if(f.errores.length)tr.classList.add('inv-excel-fila-error');
-        const valores=[[f.hoja,'Fila '+f.fila],[d.nombre??'Sin nombre',d.codigo??'Sin código',...(f.accion?[{nuevo:'Alta propuesta',actualizar:'Actualizar por código',revisar:'Revisar'}[f.accion]]:[])],[d.categoria??'Sin categoría',d.marca??'Sin marca'],[d.unidad_medida??'Pendiente'],[d.precio_compra??'Pendiente'],[d.precio_venta??'Pendiente'],[d.ubicacion_estante??'Pendiente']];
+        const valores=[[f.hoja,'Fila '+f.fila],[d.nombre??'Sin nombre',d.codigo??'Sin código',...(f.accion?[{nuevo:'Alta propuesta',actualizar:'Actualizar por código',revisar:'Revisar',sin_cambios:'Sin cambios'}[f.accion]]:[])],[d.categoria??'Sin categoría',d.marca??'Sin marca'],[d.unidad_medida??'Pendiente'],[d.precio_compra??'Pendiente'],[d.precio_venta??'Pendiente'],[d.ubicacion_estante??'Pendiente']];
         for(const [col,partes] of valores.entries()) {
             const td=document.createElement('td');
             partes.forEach((texto,i)=>{
@@ -214,13 +216,22 @@ function renderLecturaExcelInventario() {
     campoLecturaExcelInventario('siguiente').disabled=modal.excelPagina>=paginas;
 }
 
-async function confirmarImportacionExcelInventario() {
+function cancelarConfirmacionExcelInventario() {
+    campoLecturaExcelInventario('confirmacion').hidden=true;
+}
+async function confirmarImportacionExcelInventario(confirmado=false) {
     const modal=modalLecturaExcelInventario();
     const info=modal?.excelDatos?.validacion;
     const archivo=campoLecturaExcelInventario('archivo').files[0];
     if(!info?.puede_importar||!info.firma||!archivo||modal.excelImportando)return;
     const {nuevo,actualizar}=info.acciones;
-    if(!confirm('Base: '+info.base_datos+'\nCrear '+nuevo+' productos y procesar '+actualizar+' actualizaciones.\nLos campos vacíos y saldos existentes se conservarán. Se crearán los catálogos propuestos. ¿Confirmar importación?'))return;
+    if(!confirmado){
+        campoLecturaExcelInventario('confirmacion-texto').textContent='Base: '+info.base_datos+' · '+nuevo+' altas · '+actualizar+' actualizaciones · '+(info.acciones.sin_cambios??0)+' sin cambios. Se conservarán los campos vacíos y los saldos existentes.';
+        campoLecturaExcelInventario('confirmacion').hidden=false;
+        campoLecturaExcelInventario('confirmar').focus();
+        return;
+    }
+    cancelarConfirmacionExcelInventario();
     modal.excelImportando=true;
     const secuencia=modal.excelSecuencia;
     const boton=campoLecturaExcelInventario('importar');
@@ -261,4 +272,19 @@ async function confirmarImportacionExcelInventario() {
         modal.removeEventListener('hide.bs.modal',impedirCerrar);
         modal.excelImportando=false;
     }
+}
+
+async function exportarExcelInventario(boton) {
+    const anterior=boton.innerHTML;
+    boton.disabled=true;botonLecturaExcel(boton,'Exportando…','',true);
+    try {
+        const res=await fetch('/api/inventario/excel/exportar',{headers:{Accept:'application/json'}});
+        if(!res.ok){const error=await res.json();throw new Error(error.message||'No se pudo exportar.');}
+        const blob=await res.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');
+        a.href=url;a.download=(res.headers.get('content-disposition')||'').match(/filename="?([^";]+)"?/)?.[1]||'INVENTARIO_PADCOYO.xlsx';
+        document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+    } catch(e) {
+        const modal=modalLecturaExcelInventario();
+        if(modal){abrirLecturaExcelInventario();estadoLecturaExcel('error','No se pudo exportar',e.message);}
+    } finally {boton.disabled=false;boton.innerHTML=anterior;}
 }

@@ -20,6 +20,12 @@ class LecturaInventarioExcelController extends Controller
         return $this->procesar($request,$lector,$importador);
     }
 
+    public function exportar(Request $request,\App\Services\ExportadorInventarioExcel $exportador)
+    {
+        abort_unless(app()->environment('local','testing') && in_array($request->ip(),['127.0.0.1','::1'],true),403);
+        return $exportador->descargar();
+    }
+
     public function importar(Request $request,ImportadorInventarioExcel $importador)
     {
         abort_unless(app()->environment('local','testing') && in_array($request->ip(),['127.0.0.1','::1'],true),403);

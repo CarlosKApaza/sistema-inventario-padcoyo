@@ -29,7 +29,7 @@
                         <div id="inv-excel-accion-wrap" class="d-flex align-items-center gap-2" hidden>
                             <label for="inv-excel-accion" class="inv-label mb-0">Acción</label>
                             <select id="inv-excel-accion" class="form-select form-select-sm" style="width:auto" onchange="filtrarLecturaExcelInventario()">
-                                <option value="">Todas</option><option value="nuevo">Altas propuestas</option><option value="actualizar">Actualizaciones</option><option value="revisar">Por revisar</option>
+                                <option value="">Todas</option><option value="nuevo">Altas propuestas</option><option value="actualizar">Actualizaciones</option><option value="revisar">Por revisar</option><option value="sin_cambios">Sin cambios</option>
                             </select>
                         </div>
                     </div>
@@ -50,6 +50,14 @@
                 <div id="inv-excel-toast" class="toast" role="status" aria-live="polite" aria-atomic="true">
                     <div class="toast-header"><i class="bi bi-check2-circle me-2" aria-hidden="true"></i><strong id="inv-excel-toast-titulo" class="me-auto"></strong><button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Cerrar aviso"></button></div>
                     <div id="inv-excel-toast-texto" class="toast-body"></div>
+                </div>
+            </div>
+<div class="inv-excel-confirmacion" id="inv-excel-confirmacion" hidden role="group" aria-labelledby="inv-excel-confirmacion-titulo">
+                <strong id="inv-excel-confirmacion-titulo">Confirmar importación</strong>
+                <p id="inv-excel-confirmacion-texto" class="small mb-2"></p>
+                <div class="d-flex justify-content-end gap-2">
+                    <button type="button" class="inv-button" onclick="cancelarConfirmacionExcelInventario()">Cancelar</button>
+                    <button type="button" class="inv-button inv-primary" id="inv-excel-confirmar" onclick="confirmarImportacionExcelInventario(true)">Confirmar y guardar</button>
                 </div>
             </div>
             <div class="modal-footer"><button type="button" class="inv-button" data-bs-dismiss="modal">Cerrar</button><button type="button" id="inv-excel-validar" class="inv-button inv-primary" disabled onclick="leerExcelInventario(event,true)">Validar con inventario</button><button type="button" id="inv-excel-importar" class="inv-button inv-primary" hidden disabled onclick="confirmarImportacionExcelInventario()">Confirmar importación</button></div>

@@ -57,7 +57,7 @@
             </div>
             <div class="inv-toolbar-actions">
                 <button type="button" class="inv-button" onclick="abrirLecturaExcelInventario()" title="Analizar archivo Excel"><i class="bi bi-upload"></i> Importar</button>
-                <button class="inv-button" disabled title="Exportación pendiente"><i class="bi bi-download"></i> Exportar</button>
+                <button type="button" class="inv-button" onclick="exportarExcelInventario(this)" title="Descargar catálogo Excel con códigos permanentes"><i class="bi bi-download"></i> Exportar</button>
                 <button class="inv-button inv-primary" onclick="abrirModalProducto()"><i class="bi bi-plus-lg"></i> Nuevo producto</button>
             </div>
         </div>

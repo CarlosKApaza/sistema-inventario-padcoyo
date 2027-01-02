@@ -143,6 +143,53 @@ class ImportacionInventarioExcelTest extends TestCase
         });
     }
 
+    public function test_reimporta_mismo_catalogo_sin_codigo_y_agrega_solo_nuevos(): void
+    {
+        $s=app(ImportadorInventarioExcel::class);
+        $base=['nombre'=>'Martillo','categoria'=>'Herramientas','marca'=>'A','unidad_medida'=>'PZA','precio_venta'=>90,'ubicacion_estante'=>'Tienda Principal','atributos'=>'peso=1kg'];
+        $this->conLibro([$base],function($ruta)use($s){
+            $s->importar($ruta,$s->vistaPrevia($ruta)['validacion']['firma'],null);
+            $v=$s->vistaPrevia($ruta)['validacion'];
+            $this->assertSame(1,$v['acciones']['sin_cambios']);
+            $this->assertFalse($v['puede_importar']);
+        });
+        $this->conLibro([$base,['nombre'=>'Clavo','unidad_medida'=>'KG']],function($ruta)use($s){
+            $v=$s->vistaPrevia($ruta)['validacion'];
+            $this->assertSame(1,$v['acciones']['sin_cambios']);
+            $this->assertSame(1,$v['acciones']['nuevo']);
+            $r=$s->importar($ruta,$v['firma'],null);
+            $this->assertSame(1,$r['creados']);
+            $this->assertSame(1,$r['sin_cambios']);
+        });
+        $this->conLibro([array_replace($base,['precio_venta'=>95])],function($ruta)use($s){
+            $v=$s->vistaPrevia($ruta)['validacion'];
+            $this->assertSame(1,$v['acciones']['revisar']);
+            $this->assertFalse($v['puede_importar']);
+        });
+        $this->assertSame(2,Producto::count());
+        $this->assertSame(90,(int)Producto::where('nombre','Martillo')->sole()->precio_venta);
+        $this->assertSame(1,DB::table('historial_precios')->count());
+    }
+
+    public function test_exportacion_con_codigos_se_puede_releer_sin_modificar_catalogo(): void
+    {
+        $s=app(ImportadorInventarioExcel::class);
+        $this->conLibro([['nombre'=>'Martillo','categoria'=>'Herramientas','unidad_medida'=>'PZA','precio_venta'=>90,'ubicacion_estante'=>'Tienda Principal'],['nombre'=>'Clavo']],function($ruta)use($s){
+            $s->importar($ruta,$s->vistaPrevia($ruta)['validacion']['firma'],null);
+        });
+        $ruta=tempnam(sys_get_temp_dir(),'pad-exportar-');
+        $libro=app(\App\Services\ExportadorInventarioExcel::class)->libro();
+        try {
+            (new Xlsx($libro))->save($ruta);
+            $v=$s->vistaPrevia($ruta);
+            $this->assertSame(11,$v['resumen']['hojas']);
+            $this->assertSame(2,$v['validacion']['acciones']['sin_cambios']);
+            $this->assertSame(0,$v['validacion']['acciones']['revisar']);
+            $this->assertSame(Producto::where('nombre','Martillo')->sole()->codigo,$v['filas'][0]['datos']['codigo']);
+            $this->assertSame(2,Producto::count());
+        } finally {$libro->disconnectWorksheets();@unlink($ruta);}
+    }
+
     public function test_fallo_durante_segunda_alta_revierte_todo(): void
     {
         $s=app(ImportadorInventarioExcel::class);
